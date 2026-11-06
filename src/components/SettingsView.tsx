@@ -82,16 +82,16 @@ export const SettingsView: React.FC = () => {
 
   const handleResetData = () => {
     Alert.alert(
-      'Reset All Health Records',
-      'This will restore 30 days of realistic clinical seed data and reset all vitals. Are you sure?',
+      'Reset & Start Afresh',
+      'This will clear all logged blood pressure, pulse, sugar, and vitals records to start completely fresh. Are you sure?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Reset Data',
+          text: 'Clear All Data',
           style: 'destructive',
           onPress: () => {
             resetToDefaultData();
-            Alert.alert('Success', 'Health data has been reset to default clinical profile.');
+            Alert.alert('Clean Start', 'All health logs have been wiped. You are ready to log your own vitals afresh.');
           },
         },
       ]
@@ -291,7 +291,7 @@ export const SettingsView: React.FC = () => {
 
           <TouchableOpacity style={[styles.actionBtn, styles.dangerBtn]} onPress={handleResetData} activeOpacity={0.7}>
             <Ionicons name="refresh-outline" size={18} color="#dc2626" />
-            <Text style={[styles.actionBtnText, styles.dangerBtnText]}>Reset Demo Data</Text>
+            <Text style={[styles.actionBtnText, styles.dangerBtnText]}>Clear & Start Afresh</Text>
           </TouchableOpacity>
         </View>
       </View>

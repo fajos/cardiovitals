@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
 
@@ -49,7 +49,11 @@ export const ChallengesView: React.FC = () => {
   const totalCompletedToday = challenges.filter((c) => c.completedDates.includes(todayStr)).length;
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Banner */}
       <View style={styles.banner}>
         <View style={styles.bannerLeft}>
@@ -126,13 +130,19 @@ export const ChallengesView: React.FC = () => {
           );
         })}
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 110,
+    gap: 14,
   },
   banner: {
     backgroundColor: '#ea580c',

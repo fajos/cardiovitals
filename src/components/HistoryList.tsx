@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
 import { BP_STAGES, exportRecordsToCSVNative } from '../utils/healthCalculations';
@@ -21,82 +28,34 @@ export const HistoryList: React.FC = () => {
     ]);
   };
 
-  const renderItem = ({ item }: { item: BloodPressureRecord }) => {
-    const stageInfo = BP_STAGES[item.stage];
-    const date = new Date(item.timestamp);
-
-    return (
-      <View style={styles.recordCard}>
-        <View style={styles.cardLeft}>
-          <View style={[styles.stageStrip, { backgroundColor: stageInfo.color }]} />
-          <View style={styles.recordInfo}>
-            <View style={styles.recordValuesRow}>
-              <Text style={styles.recordPressure}>
-                {item.systolic}/{item.diastolic}
-              </Text>
-              <Text style={styles.recordUnit}>mmHg</Text>
-              <View style={styles.pulseTag}>
-                <Ionicons name="heart" size={12} color="#e11d48" />
-                <Text style={styles.pulseText}>{item.pulse} BPM</Text>
-              </View>
-            </View>
-
-            <View style={styles.metaRow}>
-              <View style={[styles.stageBadge, { backgroundColor: stageInfo.bgColor }]}>
-                <Text style={[styles.stageBadgeText, { color: stageInfo.textColor }]}>
-                  {stageInfo.label}
-                </Text>
-              </View>
-              <Text style={styles.dateText}>
-                {date.toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
-                {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-              <Text style={styles.armText}>
-                • {item.arm} ({item.position})
-              </Text>
-            </View>
-
-            {item.tags.length > 0 && (
-              <View style={styles.tagsRow}>
-                {item.tags.map((t) => (
-                  <View key={t} style={styles.tagPill}>
-                    <Text style={styles.tagText}>#{t}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            {item.notes ? <Text style={styles.notesText}>"{item.notes}"</Text> : null}
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.deleteBtn}
-          onPress={() => handleDelete(item.id)}
-          activeOpacity={0.6}
-        >
-          <Ionicons name="trash-outline" size={16} color="#cbd5e1" />
-        </TouchableOpacity>
-      </View>
-    );
+  const handleExportCSV = async () => {
+    if (bpRecords.length === 0) {
+      Alert.alert('No Records', 'There are no blood pressure records to export yet.');
+      return;
+    }
+    try {
+      await exportRecordsToCSVNative(bpRecords);
+    } catch (e: any) {
+      Alert.alert('Export Failed', e.message || 'Unable to generate CSV file.');
+    }
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header bar */}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Top Action Bar */}
       <View style={styles.topBar}>
         <View>
-          <Text style={styles.topTitle}>Log History</Text>
+          <Text style={styles.topTitle}>Measurement Journal</Text>
           <Text style={styles.topSub}>
-            {filtered.length} of {bpRecords.length} records shown
+            {bpRecords.length} {bpRecords.length === 1 ? 'Reading' : 'Readings'} Recorded
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.exportBtn}
-          onPress={() => exportRecordsToCSVNative(bpRecords)}
-          activeOpacity={0.8}
-        >
+        <TouchableOpacity style={styles.exportBtn} onPress={handleExportCSV} activeOpacity={0.7}>
           <Ionicons name="share-outline" size={16} color="#e11d48" />
           <Text style={styles.exportBtnText}>Share CSV</Text>
         </TouchableOpacity>
@@ -109,47 +68,128 @@ export const HistoryList: React.FC = () => {
           onPress={() => setFilterStage('all')}
         >
           <Text style={[styles.chipText, filterStage === 'all' && styles.chipTextActive]}>
-            All
+            All ({bpRecords.length})
           </Text>
         </TouchableOpacity>
-        {(['normal', 'elevated', 'stage1', 'stage2', 'crisis', 'hypotension'] as const).map((s) => (
-          <TouchableOpacity
-            key={s}
-            style={[styles.chip, filterStage === s && styles.chipActive]}
-            onPress={() => setFilterStage(s)}
-          >
-            <Text style={[styles.chipText, filterStage === s && styles.chipTextActive]}>
-              {BP_STAGES[s].label.split(' ')[0]}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        {(['normal', 'elevated', 'stage1', 'stage2', 'crisis', 'hypotension'] as const).map((s) => {
+          const count = bpRecords.filter((r) => r.stage === s).length;
+          return (
+            <TouchableOpacity
+              key={s}
+              style={[styles.chip, filterStage === s && styles.chipActive]}
+              onPress={() => setFilterStage(s)}
+            >
+              <Text style={[styles.chipText, filterStage === s && styles.chipTextActive]}>
+                {BP_STAGES[s].label.split(' ')[0]} ({count})
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
-      {/* Records FlatList */}
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        scrollEnabled={false}
-      />
-    </View>
+      {/* Records List or Empty State */}
+      {filtered.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <View style={styles.emptyIconCircle}>
+            <Ionicons name="journal-outline" size={36} color="#94a3b8" />
+          </View>
+          <Text style={styles.emptyTitle}>
+            {bpRecords.length === 0
+              ? 'No Blood Pressure Readings'
+              : 'No Readings in this Category'}
+          </Text>
+          <Text style={styles.emptySub}>
+            {bpRecords.length === 0
+              ? 'Tap the "+ Log" button at the top of the screen to add your first systolic & diastolic reading.'
+              : 'Try selecting "All" or choosing another stage filter to see your history.'}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.listContent}>
+          {filtered.map((item) => {
+            const stageInfo = BP_STAGES[item.stage];
+            const date = new Date(item.timestamp);
+
+            return (
+              <View key={item.id} style={styles.recordCard}>
+                <View style={styles.cardLeft}>
+                  <View style={[styles.stageStrip, { backgroundColor: stageInfo.color }]} />
+                  <View style={styles.recordInfo}>
+                    <View style={styles.recordValuesRow}>
+                      <Text style={styles.recordPressure}>
+                        {item.systolic}/{item.diastolic}
+                      </Text>
+                      <Text style={styles.recordUnit}>mmHg</Text>
+                      <View style={styles.pulseTag}>
+                        <Ionicons name="heart" size={12} color="#e11d48" />
+                        <Text style={styles.pulseText}>{item.pulse} BPM</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.metaRow}>
+                      <View style={[styles.stageBadge, { backgroundColor: stageInfo.bgColor }]}>
+                        <Text style={[styles.stageBadgeText, { color: stageInfo.textColor }]}>
+                          {stageInfo.label}
+                        </Text>
+                      </View>
+                      <Text style={styles.dateText}>
+                        {date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ·{' '}
+                        {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                      <Text style={styles.armText}>
+                        · {item.arm} arm, {item.position}
+                      </Text>
+                    </View>
+
+                    {item.tags && item.tags.length > 0 && (
+                      <View style={styles.tagsRow}>
+                        {item.tags.map((tag) => (
+                          <View key={tag} style={styles.tagPill}>
+                            <Text style={styles.tagText}>{tag}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+
+                    {item.notes ? <Text style={styles.notesText}>"{item.notes}"</Text> : null}
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.deleteBtn}
+                  onPress={() => handleDelete(item.id)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="trash-outline" size={16} color="#cbd5e1" />
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 110,
     gap: 12,
   },
   topBar: {
     backgroundColor: '#ffffff',
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
   },
   topTitle: {
     fontSize: 16,
@@ -157,9 +197,9 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   topSub: {
-    fontSize: 11,
-    color: '#94a3b8',
-    marginTop: 1,
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
   },
   exportBtn: {
     flexDirection: 'row',
@@ -168,9 +208,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#fecdd3',
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
-    gap: 4,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 6,
   },
   exportBtnText: {
     color: '#e11d48',
@@ -185,10 +225,10 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: '#ffffff',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#cbd5e1',
   },
   chipActive: {
     backgroundColor: '#0f172a',
@@ -203,24 +243,28 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   listContent: {
-    gap: 8,
+    gap: 10,
   },
   recordCard: {
     backgroundColor: '#ffffff',
-    borderRadius: 18,
-    padding: 12,
+    borderRadius: 16,
+    padding: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOpacity: 0.03,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 4,
     elevation: 1,
   },
   cardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    gap: 10,
+    gap: 12,
   },
   stageStrip: {
     width: 4,
@@ -241,14 +285,19 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   recordUnit: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#94a3b8',
+    fontWeight: '600',
   },
   pulseTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    marginLeft: 6,
+    gap: 4,
+    marginLeft: 8,
+    backgroundColor: '#fff1f2',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   pulseText: {
     fontSize: 11,
@@ -259,7 +308,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 3,
+    marginTop: 4,
+    flexWrap: 'wrap',
   },
   stageBadge: {
     paddingHorizontal: 6,
@@ -267,28 +317,27 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   stageBadgeText: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '800',
   },
   dateText: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#94a3b8',
   },
   armText: {
-    fontSize: 9,
+    fontSize: 10,
     color: '#94a3b8',
-    textTransform: 'capitalize',
   },
   tagsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 4,
-    marginTop: 4,
+    marginTop: 6,
   },
   tagPill: {
     backgroundColor: '#f1f5f9',
     paddingHorizontal: 6,
-    paddingVertical: 1,
+    paddingVertical: 2,
     borderRadius: 6,
   },
   tagText: {
@@ -297,12 +346,44 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   notesText: {
-    fontSize: 10,
-    color: '#64748b',
+    fontSize: 11,
+    color: '#475569',
     fontStyle: 'italic',
-    marginTop: 2,
+    marginTop: 4,
   },
   deleteBtn: {
     padding: 8,
+  },
+  emptyCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginTop: 20,
+  },
+  emptyIconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0f172a',
+    marginBottom: 6,
+  },
+  emptySub: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 280,
   },
 });

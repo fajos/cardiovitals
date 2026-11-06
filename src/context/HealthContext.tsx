@@ -74,7 +74,8 @@ interface HealthContextType {
 }
 
 const HealthContext = createContext<HealthContextType | undefined>(undefined);
-const STORAGE_KEY = '@cardiovitals_pro_data_v1';
+const OLD_STORAGE_KEY = '@cardiovitals_pro_data_v1';
+const STORAGE_KEY = '@cardiovitals_pro_user_data_v2';
 
 export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -85,15 +86,20 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [cholesterolRecords, setCholesterolRecords] = useState<CholesterolRecord[]>([]);
   const [waterRecords, setWaterRecords] = useState<WaterDayRecord[]>([]);
   const [stepRecords, setStepRecords] = useState<StepDayRecord[]>([]);
-  const [challenges, setChallenges] = useState<HealthChallenge[]>(PREDEFINED_CHALLENGES);
+  const [challenges, setChallenges] = useState<HealthChallenge[]>(
+    PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] }))
+  );
   const [reminders, setReminders] = useState<ReminderItem[]>(PREDEFINED_REMINDERS);
   const [articles, setArticles] = useState<InsightArticle[]>(INSIGHT_ARTICLES);
   const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
 
-  // Load data from AsyncStorage
+  // Load data from Storage (starts afresh with clean user records)
   useEffect(() => {
     async function loadData() {
       try {
+        // Clear legacy seed data key
+        await UniversalStorage.removeItem(OLD_STORAGE_KEY);
+
         const saved = await UniversalStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
@@ -104,30 +110,33 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setCholesterolRecords(parsed.cholesterolRecords || []);
           setWaterRecords(parsed.waterRecords || []);
           setStepRecords(parsed.stepRecords || []);
-          setChallenges(parsed.challenges || PREDEFINED_CHALLENGES);
+          setChallenges(parsed.challenges || PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] })));
           setReminders(parsed.reminders || PREDEFINED_REMINDERS);
           setArticles(parsed.articles || INSIGHT_ARTICLES);
           setUserProfile(parsed.userProfile || DEFAULT_USER_PROFILE);
         } else {
-          const seed = generateSeedData();
-          setBpRecords(seed.bpRecords);
-          setHrRecords(seed.hrRecords);
-          setBsRecords(seed.bsRecords);
-          setWeightRecords(seed.weightRecords);
-          setCholesterolRecords(seed.cholesterolRecords);
-          setWaterRecords(seed.waterRecords);
-          setStepRecords(seed.stepRecords);
+          // Fresh empty health records
+          setBpRecords([]);
+          setHrRecords([]);
+          setBsRecords([]);
+          setWeightRecords([]);
+          setCholesterolRecords([]);
+          setWaterRecords([]);
+          setStepRecords([]);
+          setChallenges(PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] })));
+          setReminders(PREDEFINED_REMINDERS);
+          setArticles(INSIGHT_ARTICLES);
+          setUserProfile(DEFAULT_USER_PROFILE);
         }
       } catch (e) {
         console.error('Failed to load local health data:', e);
-        const seed = generateSeedData();
-        setBpRecords(seed.bpRecords);
-        setHrRecords(seed.hrRecords);
-        setBsRecords(seed.bsRecords);
-        setWeightRecords(seed.weightRecords);
-        setCholesterolRecords(seed.cholesterolRecords);
-        setWaterRecords(seed.waterRecords);
-        setStepRecords(seed.stepRecords);
+        setBpRecords([]);
+        setHrRecords([]);
+        setBsRecords([]);
+        setWeightRecords([]);
+        setCholesterolRecords([]);
+        setWaterRecords([]);
+        setStepRecords([]);
       } finally {
         setDataLoaded(true);
       }
@@ -363,19 +372,19 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const resetToDefaultData = async () => {
-    const seed = generateSeedData();
-    setBpRecords(seed.bpRecords);
-    setHrRecords(seed.hrRecords);
-    setBsRecords(seed.bsRecords);
-    setWeightRecords(seed.weightRecords);
-    setCholesterolRecords(seed.cholesterolRecords);
-    setWaterRecords(seed.waterRecords);
-    setStepRecords(seed.stepRecords);
-    setChallenges(PREDEFINED_CHALLENGES);
+    setBpRecords([]);
+    setHrRecords([]);
+    setBsRecords([]);
+    setWeightRecords([]);
+    setCholesterolRecords([]);
+    setWaterRecords([]);
+    setStepRecords([]);
+    setChallenges(PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] })));
     setReminders(PREDEFINED_REMINDERS);
     setArticles(INSIGHT_ARTICLES);
     setUserProfile(DEFAULT_USER_PROFILE);
     await UniversalStorage.removeItem(STORAGE_KEY);
+    await UniversalStorage.removeItem(OLD_STORAGE_KEY);
   };
 
   const exportBackupJson = async (): Promise<string> => {

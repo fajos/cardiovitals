@@ -23,7 +23,11 @@ export const InsightsView: React.FC = () => {
   );
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Header Banner */}
       <View style={styles.banner}>
         <Text style={styles.bannerTag}>CLINICAL KNOWLEDGE BASE</Text>
@@ -141,12 +145,18 @@ export const InsightsView: React.FC = () => {
           </View>
         </Modal>
       )}
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 110,
     gap: 12,
   },
   banner: {
