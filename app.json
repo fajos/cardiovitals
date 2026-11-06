@@ -12,7 +12,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fajostech.cardiovitals"
+      "bundleIdentifier": "com.fajostech.cardiovitals",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.fajostech.cardiovitals",
@@ -28,6 +31,12 @@
     "plugins": [
       "expo-font",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2b4649ed-14ef-45b4-9f60-f16ede9fd925"
+      }
+    },
+    "owner": "cardiovitals-pro"
   }
 }
