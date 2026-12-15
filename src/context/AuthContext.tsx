@@ -171,6 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     await UniversalStorage.removeItem(GUEST_MODE_KEY);
+    await UniversalStorage.removeItem('@cardiovitals_pro_user_data_v2');
     setUser(null);
     setDisplayName(null);
     setIsGuest(false);

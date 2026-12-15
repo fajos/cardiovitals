@@ -111,6 +111,8 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [syncStatus, setSyncStatus] = useState<'offline' | 'syncing' | 'synced' | 'error'>('offline');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const isApplyingRemoteRef = useRef(false);
+  const hasCompletedInitialSyncRef = useRef(false);
+  const prevUserUidRef = useRef<string | null>(null);
   const lastAppliedUpdatedAtRef = useRef(0);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bpRecords, setBpRecords] = useState<BloodPressureRecord[]>([]);
@@ -323,6 +325,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   ]);
 
   const applyCloudPayload = useCallback((data: Partial<CloudHealthPayload>) => {
+    if (pushTimerRef.current) {
+      clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = null;
+    }
     isApplyingRemoteRef.current = true;
     if (data.bpRecords) setBpRecords(data.bpRecords);
     if (data.hrRecords) setHrRecords(data.hrRecords);
@@ -340,12 +346,54 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (data.updatedAt) lastAppliedUpdatedAtRef.current = data.updatedAt;
     setTimeout(() => {
       isApplyingRemoteRef.current = false;
-    }, 100);
+    }, 150);
   }, []);
+
+  // Wipe all local health data & reset in-memory state when a signed-in user signs out
+  useEffect(() => {
+    const currentUid = user?.uid ?? null;
+    const prevUid = prevUserUidRef.current;
+    prevUserUidRef.current = currentUid;
+
+    if (prevUid !== null && currentUid === null) {
+      if (pushTimerRef.current) {
+        clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
+      hasCompletedInitialSyncRef.current = false;
+      lastAppliedUpdatedAtRef.current = 0;
+      isApplyingRemoteRef.current = true;
+
+      setBpRecords([]);
+      setHrRecords([]);
+      setBsRecords([]);
+      setWeightRecords([]);
+      setCholesterolRecords([]);
+      setWaterRecords([]);
+      setStepRecords([]);
+      setChallenges(PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] })));
+      setReminders(PREDEFINED_REMINDERS);
+      setMedications([]);
+      setArticles(INSIGHT_ARTICLES);
+      setUserProfile(DEFAULT_USER_PROFILE);
+      setCaregiverShareCode(null);
+      setSyncStatus('offline');
+      setLastSyncedAt(null);
+
+      UniversalStorage.removeItem(STORAGE_KEY).catch(() => {});
+      syncAlarmsWithOS(PREDEFINED_REMINDERS).catch(() => {});
+
+      setTimeout(() => {
+        isApplyingRemoteRef.current = false;
+      }, 150);
+    }
+  }, [user?.uid]);
 
   // Cloud Firestore initial merge + live subscription ONLY when signed in AND Pro (never for guests or free accounts)
   useEffect(() => {
     if (!dataLoaded) return;
+    hasCompletedInitialSyncRef.current = false;
+
     if (!canSyncToCloud || !user) {
       setSyncStatus('offline');
       return;
@@ -356,6 +404,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     async function initCloudSync() {
       if (!user) return;
+      if (pushTimerRef.current) {
+        clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
       setSyncStatus('syncing');
       try {
         const remote = await fetchCloudHealthData(user.uid);
@@ -371,6 +423,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         applyCloudPayload(merged);
         await pushCloudHealthData(user.uid, merged);
         lastAppliedUpdatedAtRef.current = merged.updatedAt;
+        hasCompletedInitialSyncRef.current = true;
 
         if (!cancelled) {
           setSyncStatus('synced');
@@ -402,20 +455,30 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     return () => {
       cancelled = true;
+      hasCompletedInitialSyncRef.current = false;
       if (unsub) unsub();
     };
     // Intentionally run when user login state, Pro entitlement, or initial local load changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, isGuest, isPro, dataLoaded]);
 
-  // Debounced push to Firestore on any local data change ONLY while signed in AND Pro
+  // Debounced push to Firestore on any local data change ONLY after initial cloud sync has completed
   useEffect(() => {
-    if (!dataLoaded || !canSyncToCloud || !user || isApplyingRemoteRef.current) return;
+    if (
+      !dataLoaded ||
+      !canSyncToCloud ||
+      !user ||
+      !hasCompletedInitialSyncRef.current ||
+      isApplyingRemoteRef.current
+    ) {
+      return;
+    }
 
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
     setSyncStatus('syncing');
 
     pushTimerRef.current = setTimeout(async () => {
+      if (!hasCompletedInitialSyncRef.current) return;
       try {
         const payload = buildCurrentPayload();
         lastAppliedUpdatedAtRef.current = payload.updatedAt;
@@ -432,6 +495,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [
     dataLoaded,
+    canSyncToCloud,
     user,
     bpRecords,
     hrRecords,
@@ -442,8 +506,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     stepRecords,
     challenges,
     reminders,
+    medications,
     articles,
     userProfile,
+    caregiverShareCode,
     buildCurrentPayload,
   ]);
 

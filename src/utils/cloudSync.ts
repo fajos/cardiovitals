@@ -116,13 +116,94 @@ function mergeById<T extends { id: string; timestamp?: string }>(local: T[], rem
 }
 
 /**
- * Merges daily records keyed by `date` (YYYY-MM-DD), keeping the record with higher progress.
+ * Merges daily water records by `date` (YYYY-MM-DD), unioning entries by id and preserving the higher totalMl.
  */
-function mergeByDate<T extends { date: string }>(local: T[], remote: T[]): T[] {
-  const map = new Map<string, T>();
+function mergeWaterByDate(local: WaterDayRecord[], remote: WaterDayRecord[]): WaterDayRecord[] {
+  const map = new Map<string, WaterDayRecord>();
   for (const item of remote || []) map.set(item.date, item);
-  for (const item of local || []) map.set(item.date, item);
+  for (const item of local || []) {
+    const existing = map.get(item.date);
+    if (!existing) {
+      map.set(item.date, item);
+    } else {
+      const entryMap = new Map<string, WaterDayRecord['entries'][number]>();
+      for (const e of existing.entries || []) entryMap.set(e.id, e);
+      for (const e of item.entries || []) entryMap.set(e.id, e);
+      const entries = Array.from(entryMap.values());
+      const entriesSum = entries.reduce((sum, e) => sum + e.amountMl, 0);
+      map.set(item.date, {
+        ...existing,
+        ...item,
+        entries,
+        totalMl: Math.max(existing.totalMl || 0, item.totalMl || 0, entriesSum),
+        goalMl: existing.goalMl || item.goalMl,
+      });
+    }
+  }
   return Array.from(map.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+/**
+ * Merges daily step records by `date` (YYYY-MM-DD), preserving the higher step count.
+ */
+function mergeStepsByDate(local: StepDayRecord[], remote: StepDayRecord[]): StepDayRecord[] {
+  const map = new Map<string, StepDayRecord>();
+  for (const item of remote || []) map.set(item.date, item);
+  for (const item of local || []) {
+    const existing = map.get(item.date);
+    if (!existing || (item.steps || 0) > (existing.steps || 0)) {
+      map.set(item.date, item);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+/**
+ * Merges habits/challenges by `id`, unioning completedDates so check-ins from any device are preserved.
+ */
+function mergeChallenges(local: HealthChallenge[], remote: HealthChallenge[]): HealthChallenge[] {
+  if (!remote || remote.length === 0) return local;
+  const map = new Map<string, HealthChallenge>();
+  for (const ch of remote) map.set(ch.id, ch);
+  for (const ch of local || []) {
+    const existing = map.get(ch.id);
+    if (!existing) {
+      map.set(ch.id, ch);
+    } else {
+      const dates = Array.from(new Set([...(existing.completedDates || []), ...(ch.completedDates || [])])).sort();
+      map.set(ch.id, {
+        ...existing,
+        completedDates: dates,
+        currentStreak: Math.max(existing.currentStreak || 0, ch.currentStreak || 0),
+        active: existing.active || ch.active,
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
+/**
+ * Merges reminders by `id`, preserving remote settings for predefined alarms and keeping custom alarms from both devices.
+ */
+function mergeReminders(local: ReminderItem[], remote: ReminderItem[]): ReminderItem[] {
+  if (!remote || remote.length === 0) return local;
+  const map = new Map<string, ReminderItem>();
+  for (const r of local || []) map.set(r.id, r);
+  for (const r of remote) map.set(r.id, r);
+  return Array.from(map.values());
+}
+
+/**
+ * Merges article bookmark flags by `id`.
+ */
+function mergeArticles(local: InsightArticle[], remote: InsightArticle[]): InsightArticle[] {
+  if (!remote || remote.length === 0) return local;
+  const localMap = new Map<string, InsightArticle>();
+  for (const a of local || []) localMap.set(a.id, a);
+  return remote.map((r) => ({
+    ...r,
+    isBookmarked: Boolean(r.isBookmarked || localMap.get(r.id)?.isBookmarked),
+  }));
 }
 
 export function mergeHealthPayloads(
@@ -135,14 +216,12 @@ export function mergeHealthPayloads(
     bsRecords: mergeById(local.bsRecords, remote.bsRecords || []),
     weightRecords: mergeById(local.weightRecords, remote.weightRecords || []),
     cholesterolRecords: mergeById(local.cholesterolRecords, remote.cholesterolRecords || []),
-    waterRecords: mergeByDate(local.waterRecords, remote.waterRecords || []),
-    stepRecords: mergeByDate(local.stepRecords, remote.stepRecords || []),
-    challenges:
-      remote.challenges && remote.challenges.length > 0 ? remote.challenges : local.challenges,
-    reminders:
-      remote.reminders && remote.reminders.length > 0 ? remote.reminders : local.reminders,
+    waterRecords: mergeWaterByDate(local.waterRecords, remote.waterRecords || []),
+    stepRecords: mergeStepsByDate(local.stepRecords, remote.stepRecords || []),
+    challenges: mergeChallenges(local.challenges, remote.challenges || []),
+    reminders: mergeReminders(local.reminders, remote.reminders || []),
     medications: mergeById(local.medications || [], remote.medications || []),
-    articles: remote.articles && remote.articles.length > 0 ? remote.articles : local.articles,
+    articles: mergeArticles(local.articles, remote.articles || []),
     userProfile: remote.userProfile
       ? { ...local.userProfile, ...remote.userProfile }
       : local.userProfile,

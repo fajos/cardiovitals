@@ -153,10 +153,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleSignOut = () => {
-    Alert.alert('Sign Out', 'Your data remains safely stored in Firebase Cloud. Sign out now?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
-    ]);
+    Alert.alert(
+      'Sign Out',
+      isPro
+        ? 'Your synced health data remains safely stored in your cloud account. Local data on this device will be wiped upon sign-out. Continue?'
+        : 'All local health data on this device will be wiped when you sign out. Continue?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
+      ]
+    );
   };
 
   const handleConfirmDeleteAccount = async () => {
