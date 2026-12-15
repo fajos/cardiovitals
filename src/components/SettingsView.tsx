@@ -583,7 +583,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         visible={deleteModalOpen}
         transparent={true}
         animationType="slide"
-        onRequestClose={() => !deletingAccount && setDeleteModalOpen(false)}
+        onRequestClose={() => {
+          if (!deletingAccount) setDeleteModalOpen(false);
+        }}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.infoSheet}>
