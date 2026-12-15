@@ -291,7 +291,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
                     <Ionicons name="search" size={16} color={colors.textFaint} />
                     <TextInput
                       style={[styles.searchInput, { color: colors.text }]}
-                      placeholder="Food name or barcode (e.g. Oats, Milo)..."
+                      placeholder="Food name or barcode (e.g. Oats, Yogurt, Soup)..."
                       placeholderTextColor={colors.textFaint}
                       value={searchQuery}
                       onChangeText={setSearchQuery}
