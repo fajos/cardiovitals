@@ -380,7 +380,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <View style={styles.rowTextCol}>
                   <Text style={styles.rowTitle}>Cloud Sync Locked (Pro)</Text>
                   <Text style={styles.rowSub}>
-                    Free accounts store data locally only · Upgrade to sync
+                    Data stays local on free plans · Upgrade to Pro to enable cloud sync
                   </Text>
                 </View>
                 <View style={[styles.statusBadge, styles.badgeRed]}>
@@ -438,9 +438,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </Text>
               <Text style={styles.rowSub}>
                 {isPro
-                  ? 'Pro active in Guest Mode · Data stays local until you sign in'
+                  ? 'Pro active in Guest Mode · Sign in or create an account to enable cloud sync'
                   : isConfigured
-                  ? 'Guest mode is local-only · Cloud sync requires Sign In + Pro'
+                  ? 'Data stays local · Upgrade to Pro and sign in or create an account to sync'
                   : 'Add Firebase keys to .env to activate cloud backup'}
               </Text>
             </View>
