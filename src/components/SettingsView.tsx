@@ -14,10 +14,24 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system';
 import { useHealth } from '../context/HealthContext';
+import { useAuth } from '../context/AuthContext';
 import { UserProfile } from '../types';
 
-export const SettingsView: React.FC = () => {
-  const { userProfile, updateProfile, resetToDefaultData, exportBackupJson, importBackupJson } = useHealth();
+interface SettingsViewProps {
+  onOpenAuthModal?: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) => {
+  const {
+    userProfile,
+    updateProfile,
+    resetToDefaultData,
+    exportBackupJson,
+    syncStatus,
+    lastSyncedAt,
+    syncNow,
+  } = useHealth();
+  const { user, signOut, isConfigured } = useAuth();
 
   const [name, setName] = useState(userProfile.name);
   const [age, setAge] = useState(String(userProfile.age));
@@ -117,6 +131,97 @@ export const SettingsView: React.FC = () => {
           <Text style={styles.successText}>Profile settings saved successfully!</Text>
         </View>
       )}
+
+      {/* Account & Firebase Cloud Sync Card */}
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="cloud-outline" size={20} color="#0284c7" />
+          <Text style={styles.cardTitle}>Account & Cloud Sync</Text>
+        </View>
+
+        {user ? (
+          <>
+            <View style={styles.accountRow}>
+              <View style={styles.accountInfo}>
+                <Text style={styles.accountEmail} numberOfLines={1}>
+                  {user.email}
+                </Text>
+                <Text style={styles.accountMeta}>
+                  {syncStatus === 'syncing'
+                    ? 'Syncing with Firebase Cloud...'
+                    : syncStatus === 'synced'
+                    ? `Cloud synced${lastSyncedAt ? ` · ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`
+                    : syncStatus === 'error'
+                    ? 'Sync error — check connection or Firestore rules'
+                    : 'Offline'}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.syncPill,
+                  syncStatus === 'synced'
+                    ? styles.syncPillOk
+                    : syncStatus === 'error'
+                    ? styles.syncPillErr
+                    : styles.syncPillWait,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.syncPillText,
+                    syncStatus === 'synced'
+                      ? styles.syncPillTextOk
+                      : syncStatus === 'error'
+                      ? styles.syncPillTextErr
+                      : styles.syncPillTextWait,
+                  ]}
+                >
+                  {syncStatus === 'synced' ? 'SYNCED' : syncStatus === 'syncing' ? 'SYNCING' : 'RETRY'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.actionRow}>
+              <TouchableOpacity style={styles.actionBtn} onPress={syncNow} activeOpacity={0.7}>
+                <Ionicons name="sync-outline" size={18} color="#0284c7" />
+                <Text style={styles.actionBtnText}>Sync Now</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionBtn, styles.dangerBtn]}
+                onPress={() => {
+                  Alert.alert('Sign Out', 'Your data remains safely stored in Firebase Cloud. Sign out now?', [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
+                  ]);
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="log-out-outline" size={18} color="#dc2626" />
+                <Text style={[styles.actionBtnText, styles.dangerBtnText]}>Sign Out</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.bodyMuted}>
+              {isConfigured
+                ? 'You are currently in Offline Guest Mode. Sign in or create a free account to automatically back up and sync your vitals across devices.'
+                : 'Currently in Offline Guest Mode. Add your Firebase keys to .env and sign in to enable real-time cloud sync.'}
+            </Text>
+            {onOpenAuthModal && (
+              <TouchableOpacity
+                style={styles.cloudLoginBtn}
+                onPress={onOpenAuthModal}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="log-in-outline" size={18} color="#ffffff" />
+                <Text style={styles.cloudLoginBtnText}>Sign In / Create Cloud Account</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
+      </View>
 
       {/* Patient Profile Card */}
       <View style={styles.card}>
@@ -602,5 +707,68 @@ const styles = StyleSheet.create({
     color: '#a16207',
     fontWeight: '500',
     textAlign: 'center',
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+    gap: 10,
+  },
+  accountInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  accountEmail: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  accountMeta: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  syncPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    flexShrink: 0,
+  },
+  syncPillOk: {
+    backgroundColor: '#dcfce7',
+  },
+  syncPillWait: {
+    backgroundColor: '#e0f2fe',
+  },
+  syncPillErr: {
+    backgroundColor: '#fee2e2',
+  },
+  syncPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  syncPillTextOk: {
+    color: '#15803d',
+  },
+  syncPillTextWait: {
+    color: '#0369a1',
+  },
+  syncPillTextErr: {
+    color: '#b91c1c',
+  },
+  cloudLoginBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0284c7',
+    paddingVertical: 12,
+    borderRadius: 10,
+    gap: 8,
+  },
+  cloudLoginBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

@@ -3,10 +3,14 @@ import {
   StyleSheet,
   View,
   ScrollView,
+  Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { HealthProvider, useHealth } from './src/context/HealthContext';
+import { AuthScreen } from './src/components/AuthScreen';
 import { Header } from './src/components/Header';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { VitalsHeroCard } from './src/components/VitalsHeroCard';
@@ -24,6 +28,7 @@ import { MedicalReportModal } from './src/components/MedicalReportModal';
 import { BluetoothDeviceModal } from './src/components/BluetoothDeviceModal';
 
 function MainApp() {
+  const { user, isGuest, authLoading } = useAuth();
   const { bpRecords } = useHealth();
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
 
@@ -34,6 +39,20 @@ function MainApp() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [bleOpen, setBleOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  if (authLoading) {
+    return (
+      <SafeAreaView style={styles.loadingScreen}>
+        <ActivityIndicator size="large" color="#e11d48" />
+      </SafeAreaView>
+    );
+  }
+
+  // Show login / guest welcome screen on first launch until user signs in or chooses offline guest mode
+  if (!user && !isGuest) {
+    return <AuthScreen />;
+  }
 
   const handleOpenAddModal = (tab?: 'bp' | 'hr' | 'sugar' | 'weight' | 'cholesterol' | 'water') => {
     setAddVitalTab(tab || 'bp');
@@ -89,7 +108,9 @@ function MainApp() {
 
         {currentTab === 'reminders' && <RemindersView />}
 
-        {currentTab === 'settings' && <SettingsView />}
+        {currentTab === 'settings' && (
+          <SettingsView onOpenAuthModal={() => setAuthModalOpen(true)} />
+        )}
       </View>
 
       {/* Persistent Bottom Floating Navigation */}
@@ -118,6 +139,12 @@ function MainApp() {
       {bleOpen && (
         <BluetoothDeviceModal onClose={() => setBleOpen(false)} />
       )}
+
+      {authModalOpen && (
+        <Modal visible={true} animationType="slide">
+          <AuthScreen isModal={true} onClose={() => setAuthModalOpen(false)} />
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -125,14 +152,22 @@ function MainApp() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <HealthProvider>
-        <MainApp />
-      </HealthProvider>
+      <AuthProvider>
+        <HealthProvider>
+          <MainApp />
+        </HealthProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   safeArea: {
     flex: 1,
     backgroundColor: '#ffffff',

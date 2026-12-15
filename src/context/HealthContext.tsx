@@ -1,6 +1,14 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { UniversalStorage } from '../utils/storage';
 import { syncAlarmsWithOS } from '../utils/alarmScheduler';
+import { useAuth } from './AuthContext';
+import {
+  CloudHealthPayload,
+  fetchCloudHealthData,
+  mergeHealthPayloads,
+  pushCloudHealthData,
+  subscribeToCloudHealthData,
+} from '../utils/cloudSync';
 import {
   BloodPressureRecord,
   HeartRateRecord,
@@ -72,6 +80,10 @@ interface HealthContextType {
   resetToDefaultData: () => void;
   exportBackupJson: () => Promise<string>;
   importBackupJson: (jsonString: string) => Promise<boolean>;
+
+  syncStatus: 'offline' | 'syncing' | 'synced' | 'error';
+  lastSyncedAt: string | null;
+  syncNow: () => Promise<void>;
 }
 
 const HealthContext = createContext<HealthContextType | undefined>(undefined);
@@ -79,7 +91,13 @@ const OLD_STORAGE_KEY = '@cardiovitals_pro_data_v1';
 const STORAGE_KEY = '@cardiovitals_pro_user_data_v2';
 
 export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'offline' | 'syncing' | 'synced' | 'error'>('offline');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const isApplyingRemoteRef = useRef(false);
+  const lastAppliedUpdatedAtRef = useRef(0);
+  const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bpRecords, setBpRecords] = useState<BloodPressureRecord[]>([]);
   const [hrRecords, setHrRecords] = useState<HeartRateRecord[]>([]);
   const [bsRecords, setBsRecords] = useState<BloodSugarRecord[]>([]);
@@ -189,6 +207,173 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!dataLoaded) return;
     syncAlarmsWithOS(reminders);
   }, [dataLoaded, reminders]);
+
+  const buildCurrentPayload = useCallback((): CloudHealthPayload => ({
+    bpRecords,
+    hrRecords,
+    bsRecords,
+    weightRecords,
+    cholesterolRecords,
+    waterRecords,
+    stepRecords,
+    challenges,
+    reminders,
+    articles,
+    userProfile,
+    updatedAt: Date.now(),
+  }), [
+    bpRecords,
+    hrRecords,
+    bsRecords,
+    weightRecords,
+    cholesterolRecords,
+    waterRecords,
+    stepRecords,
+    challenges,
+    reminders,
+    articles,
+    userProfile,
+  ]);
+
+  const applyCloudPayload = useCallback((data: Partial<CloudHealthPayload>) => {
+    isApplyingRemoteRef.current = true;
+    if (data.bpRecords) setBpRecords(data.bpRecords);
+    if (data.hrRecords) setHrRecords(data.hrRecords);
+    if (data.bsRecords) setBsRecords(data.bsRecords);
+    if (data.weightRecords) setWeightRecords(data.weightRecords);
+    if (data.cholesterolRecords) setCholesterolRecords(data.cholesterolRecords);
+    if (data.waterRecords) setWaterRecords(data.waterRecords);
+    if (data.stepRecords) setStepRecords(data.stepRecords);
+    if (data.challenges) setChallenges(data.challenges);
+    if (data.reminders) setReminders(data.reminders);
+    if (data.articles) setArticles(data.articles);
+    if (data.userProfile) setUserProfile(data.userProfile);
+    if (data.updatedAt) lastAppliedUpdatedAtRef.current = data.updatedAt;
+    setTimeout(() => {
+      isApplyingRemoteRef.current = false;
+    }, 100);
+  }, []);
+
+  // Cloud Firestore initial merge + live subscription when signed in
+  useEffect(() => {
+    if (!dataLoaded) return;
+    if (!user) {
+      setSyncStatus('offline');
+      return;
+    }
+
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
+
+    async function initCloudSync() {
+      if (!user) return;
+      setSyncStatus('syncing');
+      try {
+        const remote = await fetchCloudHealthData(user.uid);
+        if (cancelled) return;
+
+        const localPayload = buildCurrentPayload();
+        // If the user has a Firebase displayName and local profile is still default, adopt it
+        if (user.displayName && localPayload.userProfile.name === DEFAULT_USER_PROFILE.name) {
+          localPayload.userProfile = { ...localPayload.userProfile, name: user.displayName };
+        }
+
+        const merged = remote ? mergeHealthPayloads(localPayload, remote) : localPayload;
+        applyCloudPayload(merged);
+        await pushCloudHealthData(user.uid, merged);
+        lastAppliedUpdatedAtRef.current = merged.updatedAt;
+
+        if (!cancelled) {
+          setSyncStatus('synced');
+          setLastSyncedAt(new Date().toISOString());
+        }
+
+        unsub = subscribeToCloudHealthData(
+          user.uid,
+          (incoming) => {
+            const incomingTs = incoming.updatedAt || 0;
+            if (incomingTs > lastAppliedUpdatedAtRef.current) {
+              applyCloudPayload(incoming);
+              setLastSyncedAt(new Date().toISOString());
+              setSyncStatus('synced');
+            }
+          },
+          () => {
+            setSyncStatus('error');
+          }
+        );
+      } catch {
+        if (!cancelled) {
+          setSyncStatus('error');
+        }
+      }
+    }
+
+    initCloudSync();
+
+    return () => {
+      cancelled = true;
+      if (unsub) unsub();
+    };
+    // Intentionally run when user login state or initial local load finishes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, dataLoaded]);
+
+  // Debounced push to Firestore on any local data change while signed in
+  useEffect(() => {
+    if (!dataLoaded || !user || isApplyingRemoteRef.current) return;
+
+    if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+    setSyncStatus('syncing');
+
+    pushTimerRef.current = setTimeout(async () => {
+      try {
+        const payload = buildCurrentPayload();
+        lastAppliedUpdatedAtRef.current = payload.updatedAt;
+        await pushCloudHealthData(user.uid, payload);
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+      } catch {
+        setSyncStatus('error');
+      }
+    }, 800);
+
+    return () => {
+      if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+    };
+  }, [
+    dataLoaded,
+    user,
+    bpRecords,
+    hrRecords,
+    bsRecords,
+    weightRecords,
+    cholesterolRecords,
+    waterRecords,
+    stepRecords,
+    challenges,
+    reminders,
+    articles,
+    userProfile,
+    buildCurrentPayload,
+  ]);
+
+  const syncNow = async (): Promise<void> => {
+    if (!user) return;
+    setSyncStatus('syncing');
+    try {
+      const remote = await fetchCloudHealthData(user.uid);
+      const localPayload = buildCurrentPayload();
+      const merged = remote ? mergeHealthPayloads(localPayload, remote) : localPayload;
+      applyCloudPayload(merged);
+      await pushCloudHealthData(user.uid, merged);
+      lastAppliedUpdatedAtRef.current = merged.updatedAt;
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+    } catch {
+      setSyncStatus('error');
+    }
+  };
 
   const addBPRecord = (data: Omit<BloodPressureRecord, 'id' | 'stage'>) => {
     const stageInfo = classifyBloodPressure(data.systolic, data.diastolic);
@@ -469,6 +654,9 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         resetToDefaultData,
         exportBackupJson,
         importBackupJson,
+        syncStatus,
+        lastSyncedAt,
+        syncNow,
       }}
     >
       {children}

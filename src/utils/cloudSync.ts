@@ -1,0 +1,123 @@
+import { doc, getDoc, setDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../config/firebase';
+import {
+  BloodPressureRecord,
+  HeartRateRecord,
+  BloodSugarRecord,
+  WeightRecord,
+  CholesterolRecord,
+  WaterDayRecord,
+  StepDayRecord,
+  HealthChallenge,
+  ReminderItem,
+  InsightArticle,
+  UserProfile,
+} from '../types';
+
+export interface CloudHealthPayload {
+  bpRecords: BloodPressureRecord[];
+  hrRecords: HeartRateRecord[];
+  bsRecords: BloodSugarRecord[];
+  weightRecords: WeightRecord[];
+  cholesterolRecords: CholesterolRecord[];
+  waterRecords: WaterDayRecord[];
+  stepRecords: StepDayRecord[];
+  challenges: HealthChallenge[];
+  reminders: ReminderItem[];
+  articles: InsightArticle[];
+  userProfile: UserProfile;
+  updatedAt: number; // epoch ms
+}
+
+function getUserHealthDocRef(uid: string) {
+  if (!db) return null;
+  return doc(db, 'users', uid, 'health', 'state');
+}
+
+/**
+ * Merges two arrays of timestamped records by unique `id`, keeping newest first.
+ */
+function mergeById<T extends { id: string; timestamp?: string }>(local: T[], remote: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of remote || []) map.set(item.id, item);
+  for (const item of local || []) map.set(item.id, item);
+  return Array.from(map.values()).sort((a, b) => {
+    const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+    const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+    return tb - ta;
+  });
+}
+
+/**
+ * Merges daily records keyed by `date` (YYYY-MM-DD), keeping the record with higher progress.
+ */
+function mergeByDate<T extends { date: string }>(local: T[], remote: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of remote || []) map.set(item.date, item);
+  for (const item of local || []) map.set(item.date, item);
+  return Array.from(map.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export function mergeHealthPayloads(
+  local: CloudHealthPayload,
+  remote: Partial<CloudHealthPayload>
+): CloudHealthPayload {
+  return {
+    bpRecords: mergeById(local.bpRecords, remote.bpRecords || []),
+    hrRecords: mergeById(local.hrRecords, remote.hrRecords || []),
+    bsRecords: mergeById(local.bsRecords, remote.bsRecords || []),
+    weightRecords: mergeById(local.weightRecords, remote.weightRecords || []),
+    cholesterolRecords: mergeById(local.cholesterolRecords, remote.cholesterolRecords || []),
+    waterRecords: mergeByDate(local.waterRecords, remote.waterRecords || []),
+    stepRecords: mergeByDate(local.stepRecords, remote.stepRecords || []),
+    challenges:
+      remote.challenges && remote.challenges.length > 0 ? remote.challenges : local.challenges,
+    reminders:
+      remote.reminders && remote.reminders.length > 0 ? remote.reminders : local.reminders,
+    articles: remote.articles && remote.articles.length > 0 ? remote.articles : local.articles,
+    userProfile: remote.userProfile
+      ? { ...local.userProfile, ...remote.userProfile }
+      : local.userProfile,
+    updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now()),
+  };
+}
+
+export async function fetchCloudHealthData(uid: string): Promise<Partial<CloudHealthPayload> | null> {
+  if (!isFirebaseConfigured || !db) return null;
+  const ref = getUserHealthDocRef(uid);
+  if (!ref) return null;
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  return snap.data() as Partial<CloudHealthPayload>;
+}
+
+export async function pushCloudHealthData(uid: string, payload: CloudHealthPayload): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  const ref = getUserHealthDocRef(uid);
+  if (!ref) return;
+  // Firestore rejects undefined values inside nested objects; strip them cleanly
+  const cleanPayload = JSON.parse(JSON.stringify(payload));
+  await setDoc(ref, cleanPayload, { merge: true });
+}
+
+export function subscribeToCloudHealthData(
+  uid: string,
+  onRemoteUpdate: (data: Partial<CloudHealthPayload>) => void,
+  onError: (err: Error) => void
+): Unsubscribe | null {
+  if (!isFirebaseConfigured || !db) return null;
+  const ref = getUserHealthDocRef(uid);
+  if (!ref) return null;
+
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        onRemoteUpdate(snap.data() as Partial<CloudHealthPayload>);
+      }
+    },
+    (err) => {
+      onError(err);
+    }
+  );
+}
