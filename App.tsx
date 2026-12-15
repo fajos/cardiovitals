@@ -23,6 +23,7 @@ import { AddVitalModal } from './src/components/AddVitalModal';
 import { PPGHeartRateModal } from './src/components/PPGHeartRateModal';
 import { FoodScannerModal } from './src/components/FoodScannerModal';
 import { MedicalReportModal } from './src/components/MedicalReportModal';
+import { BluetoothDeviceModal } from './src/components/BluetoothDeviceModal';
 
 function MainApp() {
   const { bpRecords } = useHealth();
@@ -34,6 +35,7 @@ function MainApp() {
   const [ppgOpen, setPpgOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [bleOpen, setBleOpen] = useState(false);
 
   const handleOpenAddModal = (tab?: 'bp' | 'hr' | 'sugar' | 'weight' | 'cholesterol' | 'water') => {
     setAddVitalTab(tab || 'bp');
@@ -50,6 +52,7 @@ function MainApp() {
         onOpenPPG={() => setPpgOpen(true)}
         onOpenScanner={() => setScannerOpen(true)}
         onOpenReport={() => setReportOpen(true)}
+        onOpenBluetooth={() => setBleOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -112,6 +115,10 @@ function MainApp() {
 
       {reportOpen && (
         <MedicalReportModal onClose={() => setReportOpen(false)} />
+      )}
+
+      {bleOpen && (
+        <BluetoothDeviceModal onClose={() => setBleOpen(false)} />
       )}
     </SafeAreaView>
   );

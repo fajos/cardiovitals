@@ -1,0 +1,9 @@
+{
+  "name": "ppg-sensor",
+  "version": "1.0.0",
+  "description": "Real-time optical PPG camera frame analyzer for CardioVitals Pro",
+  "main": "src/index.ts",
+  "license": "MIT",
+  "author": "Fajostech",
+  "homepage": "https://github.com/fajostech/cardiovitals"
+}

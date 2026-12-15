@@ -7,6 +7,7 @@ interface HeaderProps {
   onOpenPPG: () => void;
   onOpenScanner: () => void;
   onOpenReport: () => void;
+  onOpenBluetooth: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -14,6 +15,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPPG,
   onOpenScanner,
   onOpenReport,
+  onOpenBluetooth,
 }) => {
   return (
     <View style={styles.headerContainer}>
@@ -33,6 +35,10 @@ export const Header: React.FC<HeaderProps> = ({
       </View>
 
       <View style={styles.actionsRow}>
+        <TouchableOpacity style={styles.iconButton} onPress={onOpenBluetooth} activeOpacity={0.7}>
+          <Ionicons name="bluetooth" size={18} color="#0284c7" />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.iconButton} onPress={onOpenReport} activeOpacity={0.7}>
           <Ionicons name="document-text-outline" size={18} color="#475569" />
         </TouchableOpacity>

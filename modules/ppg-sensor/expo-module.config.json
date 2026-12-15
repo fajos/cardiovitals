@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PpgSensorModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.ppgsensor.PpgSensorModule"]
+  }
+}

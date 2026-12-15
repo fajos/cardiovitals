@@ -30,7 +30,23 @@
     },
     "plugins": [
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing",
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "CardioVitals Pro uses your rear camera and LED flash to optically measure your fingertip pulse (PPG)."
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "modes": ["central"],
+          "bluetoothAlwaysPermission": "CardioVitals Pro connects to Bluetooth Blood Pressure Cuffs and Heart Rate Monitors."
+        }
+      ]
     ],
     "extra": {
       "eas": {

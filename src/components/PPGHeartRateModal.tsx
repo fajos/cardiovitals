@@ -10,8 +10,16 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Polyline } from 'react-native-svg';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
+import {
+  isNativePpgAvailable,
+  startNativePpg,
+  stopNativePpg,
+  addPpgFrameListener,
+  addPpgErrorListener,
+} from '../../modules/ppg-sensor/src';
+import { PpgSignalProcessor, SignalQuality } from '../utils/ppgSignalProcessor';
 import { useHealth } from '../context/HealthContext';
 import { classifyHeartRate } from '../utils/healthCalculations';
 
@@ -24,136 +32,263 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
   const { addHRRecord, userProfile } = useHealth();
   const [permission, requestPermission] = useCameraPermissions();
 
-  const [phase, setPhase] = useState<'prompt' | 'measuring' | 'paused' | 'completed'>('prompt');
-  const [isFingerPlaced, setIsFingerPlaced] = useState(false);
+  const [mode, setMode] = useState<'camera_ppg' | 'tap_counter'>('camera_ppg');
+  const [sensorActive, setSensorActive] = useState(false);
+  const [sensorError, setSensorError] = useState<string | null>(null);
+  const [fingerDetected, setFingerDetected] = useState(false);
+  const [fingerHint, setFingerHint] = useState(
+    'Tap "Start Camera Sensor" then place your fingertip gently over the rear camera lens and flash.'
+  );
+  const [signalQuality, setSignalQuality] = useState<SignalQuality>('none');
   const [progress, setProgress] = useState(0);
   const [currentBpm, setCurrentBpm] = useState<number | null>(null);
   const [finalBpm, setFinalBpm] = useState<number | null>(null);
   const [wavePoints, setWavePoints] = useState<number[]>([]);
   const [context, setContext] = useState<'resting' | 'morning' | 'walking' | 'workout' | 'general'>('resting');
-  const [mode, setMode] = useState<'camera_ppg' | 'tap_counter'>('camera_ppg');
 
   // Manual tap pulse state
   const [tapTimes, setTapTimes] = useState<number[]>([]);
 
-  // Pulse animation
+  const processorRef = useRef(new PpgSignalProcessor());
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const targetBpm = useRef(Math.floor(Math.random() * 8) + 70);
-  const progressRef = useRef(0);
-  const isFingerPlacedRef = useRef(false);
+  const webStreamRef = useRef<any>(null);
+  const webRafRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    isFingerPlacedRef.current = isFingerPlaced;
-  }, [isFingerPlaced]);
+  const nativeAvailable = Platform.OS === 'web' || isNativePpgAvailable();
 
-  useEffect(() => {
-    progressRef.current = progress;
-  }, [progress]);
-
-  // Handle pulse vibration animation
   const triggerBeatAnimation = () => {
     Animated.sequence([
       Animated.timing(pulseAnim, {
         toValue: 1.18,
-        duration: 90,
+        duration: 85,
         useNativeDriver: true,
       }),
       Animated.timing(pulseAnim, {
         toValue: 1.0,
-        duration: 160,
+        duration: 150,
         useNativeDriver: true,
       }),
     ]).start();
 
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    } catch {
-      // ignore
+    if (Platform.OS !== 'web') {
+      try {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      } catch {
+        // ignore
+      }
     }
   };
 
-  // Measurement timer loop
-  useEffect(() => {
-    if (phase !== 'measuring' || !isFingerPlaced) return;
+  const stopAllSensors = async () => {
+    setSensorActive(false);
 
-    const totalSeconds = 12; // 12-second clinical optical scan
-    let lastBeat = Date.now();
-    const beatPeriod = 60 / targetBpm.current;
-
-    const interval = setInterval(() => {
-      if (!isFingerPlacedRef.current) {
-        setPhase('paused');
-        return;
+    if (Platform.OS !== 'web') {
+      await stopNativePpg();
+    } else {
+      if (webRafRef.current !== null && typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(webRafRef.current);
+        webRafRef.current = null;
       }
-
-      setProgress((prev) => {
-        const next = Math.min(100, prev + 1);
-        if (next >= 100) {
-          clearInterval(interval);
-          setPhase('completed');
-          setFinalBpm(targetBpm.current);
-          try {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          } catch {}
+      if (webStreamRef.current) {
+        try {
+          webStreamRef.current.getTracks().forEach((t: any) => t.stop());
+        } catch {
+          // ignore
         }
-        return next;
-      });
+        webStreamRef.current = null;
+      }
+    }
+  };
 
-      // Photoplethysmogram arterial wave synthesis
-      const now = Date.now();
-      const elapsed = (now - lastBeat) / 1000;
-      const phaseCycle = (elapsed % beatPeriod) / beatPeriod;
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stopAllSensors();
+    };
+  }, []);
 
-      const mainPeak = Math.exp(-Math.pow((phaseCycle - 0.22) / 0.08, 2)) * 65;
-      const dicroticNotch = Math.exp(-Math.pow((phaseCycle - 0.46) / 0.07, 2)) * 26;
-      const waveVal = 25 + mainPeak + dicroticNotch + (Math.random() * 2 - 1);
+  // Subscribe to real native PPG frame events when sensor is active on iOS/Android
+  useEffect(() => {
+    if (!sensorActive || Platform.OS === 'web') return;
 
-      setWavePoints((prev) => [...prev.slice(-40), waveVal]);
-
-      if (now - lastBeat >= beatPeriod * 1000) {
-        lastBeat = now;
-        setCurrentBpm(targetBpm.current);
+    const frameSub = addPpgFrameListener((frame) => {
+      const result = processorRef.current.processFrame(frame);
+      setFingerDetected(result.fingerDetected);
+      setFingerHint(result.fingerHint);
+      setSignalQuality(result.signalQuality);
+      setProgress(result.progress);
+      setWavePoints(result.waveform);
+      if (result.bpm !== null) {
+        setCurrentBpm(result.bpm);
+      }
+      if (result.beatDetected) {
         triggerBeatAnimation();
       }
-    }, 120);
+      if (result.completed && result.finalBpm !== null) {
+        setFinalBpm(result.finalBpm);
+        stopAllSensors();
+        try {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        } catch {
+          // ignore
+        }
+      }
+    });
 
-    return () => clearInterval(interval);
-  }, [phase, isFingerPlaced]);
+    const errSub = addPpgErrorListener((err) => {
+      setSensorError(err.message || 'Camera sensor encountered an error.');
+      stopAllSensors();
+    });
 
-  // Finger press handlers
-  const handleFingerTouchStart = () => {
-    setIsFingerPlaced(true);
-    if (phase === 'prompt' || phase === 'paused') {
-      setPhase('measuring');
+    return () => {
+      frameSub?.remove();
+      errSub?.remove();
+    };
+  }, [sensorActive]);
+
+  const startWebCameraPpg = async () => {
+    const nav: any = typeof navigator !== 'undefined' ? navigator : null;
+    if (!nav?.mediaDevices?.getUserMedia) {
+      setSensorError('Browser camera API is not available on this device.');
+      return;
+    }
+
+    try {
+      const stream = await nav.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: 160, height: 120 },
+        audio: false,
+      });
+      webStreamRef.current = stream;
+
+      // Attempt to enable torch on supported mobile browsers
+      const track = stream.getVideoTracks()[0];
+      if (track?.applyConstraints) {
+        try {
+          await track.applyConstraints({ advanced: [{ torch: true }] } as any);
+        } catch {
+          // Torch not supported on desktop webcams
+        }
+      }
+
+      const doc: any = typeof document !== 'undefined' ? document : null;
+      if (!doc) return;
+
+      const video = doc.createElement('video');
+      video.srcObject = stream;
+      video.playsInline = true;
+      await video.play();
+
+      const canvas = doc.createElement('canvas');
+      canvas.width = 80;
+      canvas.height = 60;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      setSensorActive(true);
+      setSensorError(null);
+
+      const sampleLoop = () => {
+        if (!webStreamRef.current) return;
+        if (ctx && video.readyState >= 2) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const data = ctx.getImageData(20, 15, 40, 30).data;
+          let r = 0;
+          let g = 0;
+          let b = 0;
+          const pixels = data.length / 4;
+          for (let i = 0; i < data.length; i += 4) {
+            r += data[i];
+            g += data[i + 1];
+            b += data[i + 2];
+          }
+          const result = processorRef.current.processFrame({
+            red: r / pixels,
+            green: g / pixels,
+            blue: b / pixels,
+            timestamp: Date.now(),
+          });
+          setFingerDetected(result.fingerDetected);
+          setFingerHint(result.fingerHint);
+          setSignalQuality(result.signalQuality);
+          setProgress(result.progress);
+          setWavePoints(result.waveform);
+          if (result.bpm !== null) setCurrentBpm(result.bpm);
+          if (result.beatDetected) triggerBeatAnimation();
+          if (result.completed && result.finalBpm !== null) {
+            setFinalBpm(result.finalBpm);
+            stopAllSensors();
+            return;
+          }
+        }
+        webRafRef.current = requestAnimationFrame(sampleLoop);
+      };
+      webRafRef.current = requestAnimationFrame(sampleLoop);
+    } catch (e: any) {
+      setSensorError(e?.message || 'Unable to access camera.');
     }
   };
 
-  const handleFingerTouchEnd = () => {
-    setIsFingerPlaced(false);
-    if (phase === 'measuring') {
-      setPhase('paused');
+  const handleStartCameraPpg = async () => {
+    setSensorError(null);
+    setFinalBpm(null);
+    setCurrentBpm(null);
+    setProgress(0);
+    setWavePoints([]);
+    setFingerDetected(false);
+    setSignalQuality('none');
+    processorRef.current.reset();
+
+    if (Platform.OS === 'web') {
+      await startWebCameraPpg();
+      return;
+    }
+
+    if (!isNativePpgAvailable()) {
+      setSensorError(
+        'Native optical PPG module requires a Development Build (not Expo Go). Rebuild with EAS Development Build, or switch to Manual Tap Pulse.'
+      );
+      return;
+    }
+
+    if (!permission?.granted) {
+      const res = await requestPermission();
+      if (!res.granted) {
+        setSensorError('Camera permission is required to measure your pulse.');
+        return;
+      }
+    }
+
+    try {
+      setSensorActive(true);
+      await startNativePpg();
+      setFingerHint('Flash is ON — place your fingertip gently over the rear camera lens and flash.');
+    } catch (e: any) {
+      setSensorActive(false);
+      setSensorError(e?.message || 'Failed to start rear camera PPG sensor.');
     }
   };
 
-  // Manual tap pulse counter handler
+  // Manual tap pulse counter handler (100% real beat-to-beat timing)
   const handleManualTap = () => {
     const now = Date.now();
-    const updated = [...tapTimes, now].slice(-10);
+    // Reset if more than 3 seconds since last tap
+    const recent = tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 3000 ? [] : tapTimes;
+    const updated = [...recent, now].slice(-10);
     setTapTimes(updated);
     triggerBeatAnimation();
 
     if (updated.length >= 3) {
-      const intervals = [];
+      const intervals: number[] = [];
       for (let i = 1; i < updated.length; i++) {
         intervals.push((updated[i] - updated[i - 1]) / 1000);
       }
-      const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-      const bpm = Math.round(60 / avgInterval);
-      if (bpm >= 45 && bpm <= 190) {
+      // Median interval rejects accidental double-taps
+      const sorted = [...intervals].sort((a, b) => a - b);
+      const medianInterval = sorted[Math.floor(sorted.length / 2)];
+      const bpm = Math.round(60 / medianInterval);
+      if (bpm >= 40 && bpm <= 200) {
         setCurrentBpm(bpm);
         if (updated.length >= 8) {
           setFinalBpm(bpm);
-          setPhase('completed');
         }
       }
     }
@@ -166,10 +301,19 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
       bpm: finalBpm,
       context,
       method: mode === 'camera_ppg' ? 'camera_ppg' : 'manual',
-      notes: mode === 'camera_ppg' ? 'Measured via Optical Fingertip PPG Sensor' : 'Manual Radial Pulse Tap Counter',
+      notes:
+        mode === 'camera_ppg'
+          ? 'Measured via Real Optical Camera PPG Sensor'
+          : 'Measured via Manual Radial Pulse Tap Counter',
       wavePoints,
     });
     if (onSaved) onSaved(finalBpm);
+    stopAllSensors();
+    onClose();
+  };
+
+  const handleClose = async () => {
+    await stopAllSensors();
     onClose();
   };
 
@@ -177,16 +321,29 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
   const chartWidth = 280;
   const chartHeight = 60;
-  const polyPoints = wavePoints
-    .map((pt, idx) => {
-      const x = (idx / (wavePoints.length - 1 || 1)) * chartWidth;
-      const min = Math.min(...wavePoints);
-      const max = Math.max(...wavePoints) || 1;
-      const norm = (pt - min) / (max - min || 1);
-      const y = chartHeight - norm * (chartHeight - 10) - 5;
-      return `${x},${y}`;
-    })
-    .join(' ');
+  const polyPoints =
+    wavePoints.length > 1
+      ? wavePoints
+          .map((pt, idx) => {
+            const x = (idx / (wavePoints.length - 1)) * chartWidth;
+            const min = Math.min(...wavePoints);
+            const max = Math.max(...wavePoints);
+            const span = max - min;
+            const norm = span > 1e-4 ? (pt - min) / span : 0.5;
+            const y = chartHeight - norm * (chartHeight - 12) - 6;
+            return `${x},${y}`;
+          })
+          .join(' ')
+      : '';
+
+  const qualityBadgeColor =
+    signalQuality === 'good'
+      ? '#22c55e'
+      : signalQuality === 'fair'
+      ? '#f59e0b'
+      : signalQuality === 'poor'
+      ? '#ef4444'
+      : '#64748b';
 
   return (
     <Modal visible={true} transparent={true} animationType="fade">
@@ -200,10 +357,10 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
               </View>
               <View>
                 <Text style={styles.headerTitle}>Optical PPG Pulse Sensor</Text>
-                <Text style={styles.headerSub}>Capillary vascular blood microcirculation</Text>
+                <Text style={styles.headerSub}>Real-time capillary optical blood flow</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
               <Ionicons name="close" size={20} color="#64748b" />
             </TouchableOpacity>
           </View>
@@ -212,11 +369,15 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
           <View style={styles.modeRow}>
             <TouchableOpacity
               style={[styles.modeBtn, mode === 'camera_ppg' && styles.modeBtnActive]}
-              onPress={() => {
+              onPress={async () => {
+                await stopAllSensors();
                 setMode('camera_ppg');
-                setPhase('prompt');
-                setProgress(0);
                 setFinalBpm(null);
+                setCurrentBpm(null);
+                setProgress(0);
+                setWavePoints([]);
+                setSensorError(null);
+                processorRef.current.reset();
               }}
             >
               <Ionicons name="camera" size={14} color={mode === 'camera_ppg' ? '#e11d48' : '#64748b'} />
@@ -227,11 +388,13 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
             <TouchableOpacity
               style={[styles.modeBtn, mode === 'tap_counter' && styles.modeBtnActive]}
-              onPress={() => {
+              onPress={async () => {
+                await stopAllSensors();
                 setMode('tap_counter');
-                setPhase('measuring');
                 setTapTimes([]);
                 setFinalBpm(null);
+                setCurrentBpm(null);
+                setSensorError(null);
               }}
             >
               <Ionicons name="hand-left" size={14} color={mode === 'tap_counter' ? '#e11d48' : '#64748b'} />
@@ -243,84 +406,87 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
           {/* Body */}
           <View style={styles.modalBody}>
-            {/* If camera mode & permission not granted */}
-            {mode === 'camera_ppg' && permission && !permission.granted ? (
-              <View style={styles.permissionBox}>
-                <Ionicons name="camera-outline" size={44} color="#e11d48" />
-                <Text style={styles.permissionTitle}>Camera & Flash Permission</Text>
-                <Text style={styles.permissionDesc}>
-                  CardioVitals Pro uses your rear camera lens and LED flash to optically detect capillary blood flow changes in your fingertip with each cardiac pulse.
-                </Text>
-                <TouchableOpacity style={styles.permissionBtn} onPress={requestPermission} activeOpacity={0.8}>
-                  <Text style={styles.permissionBtnText}>Enable Camera for PPG</Text>
-                </TouchableOpacity>
-              </View>
-            ) : mode === 'camera_ppg' ? (
+            {mode === 'camera_ppg' ? (
               <>
-                {/* Embedded Camera View with Flashlight Torch */}
-                <View style={styles.cameraContainer}>
-                  {permission?.granted && (
-                    <CameraView
-                      style={styles.hiddenCamera}
-                      facing="back"
-                      enableTorch={isFingerPlaced && phase === 'measuring'}
-                    />
-                  )}
+                {/* Error Alert if any */}
+                {sensorError && (
+                  <View style={styles.errorBanner}>
+                    <Ionicons name="alert-circle" size={16} color="#dc2626" />
+                    <Text style={styles.errorText}>{sensorError}</Text>
+                  </View>
+                )}
 
-                  {/* Finger Placement Sensor Pad */}
-                  {phase !== 'completed' ? (
-                    <TouchableOpacity
-                      activeOpacity={0.9}
-                      onPressIn={handleFingerTouchStart}
-                      onPressOut={handleFingerTouchEnd}
+                {/* Visual Sensor Status Indicator */}
+                {!finalBpm ? (
+                  <View
+                    style={[
+                      styles.sensorStatusCard,
+                      fingerDetected
+                        ? styles.sensorStatusLocked
+                        : sensorActive
+                        ? styles.sensorStatusWaiting
+                        : styles.sensorStatusIdle,
+                    ]}
+                  >
+                    <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+                      <Ionicons
+                        name={fingerDetected ? 'heart' : sensorActive ? 'finger-print' : 'camera'}
+                        size={48}
+                        color={fingerDetected ? '#ffffff' : '#e11d48'}
+                      />
+                    </Animated.View>
+                    <Text
                       style={[
-                        styles.sensorPad,
-                        isFingerPlaced ? styles.sensorPadActive : styles.sensorPadIdle,
+                        styles.sensorStatusTitle,
+                        fingerDetected && styles.sensorStatusTitleActive,
                       ]}
                     >
-                      <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                        <Ionicons
-                          name="finger-print"
-                          size={54}
-                          color={isFingerPlaced ? '#ffffff' : '#e11d48'}
-                        />
-                      </Animated.View>
-                      <Text style={[styles.sensorPadTitle, isFingerPlaced && styles.sensorPadTitleActive]}>
-                        {isFingerPlaced ? 'HOLD STEADY · SCANNING' : 'PLACE & HOLD FINGER HERE'}
-                      </Text>
-                      <Text style={[styles.sensorPadSub, isFingerPlaced && styles.sensorPadSubActive]}>
-                        {isFingerPlaced
-                          ? 'Keep your index finger over rear camera & flash'
-                          : 'Press firmly with index finger covering camera lens'}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.completedHeartCircle}>
-                      <Ionicons name="checkmark-circle" size={54} color="#10b981" />
-                    </View>
-                  )}
-                </View>
-
-                {/* Status Indicator Banner */}
-                {phase === 'prompt' && (
-                  <View style={styles.guidanceBanner}>
-                    <Ionicons name="information-circle" size={16} color="#0284c7" />
-                    <Text style={styles.guidanceText}>
-                      Place and hold your index finger on the sensor while covering your rear camera.
+                      {fingerDetected
+                        ? 'FINGER DETECTED · READING PULSE'
+                        : sensorActive
+                        ? 'PLACE FINGER OVER REAR CAMERA'
+                        : 'READY FOR OPTICAL SCAN'}
                     </Text>
+                    <Text
+                      style={[
+                        styles.sensorStatusSub,
+                        fingerDetected && styles.sensorStatusSubActive,
+                      ]}
+                    >
+                      {fingerHint}
+                    </Text>
+
+                    {!sensorActive && (
+                      <TouchableOpacity
+                        style={styles.startCameraBtn}
+                        onPress={handleStartCameraPpg}
+                        activeOpacity={0.85}
+                      >
+                        <Ionicons name="flashlight" size={16} color="#ffffff" />
+                        <Text style={styles.startCameraBtnText}>
+                          {nativeAvailable ? 'Start Camera & Flash Sensor' : 'Start Sensor (Dev Build Required)'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {sensorActive && (
+                      <TouchableOpacity
+                        style={styles.stopCameraBtn}
+                        onPress={stopAllSensors}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.stopCameraBtnText}>Stop Camera</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ) : (
+                  <View style={styles.completedHeartCircle}>
+                    <Ionicons name="checkmark-circle" size={54} color="#10b981" />
                   </View>
                 )}
 
-                {phase === 'paused' && (
-                  <View style={styles.warningBanner}>
-                    <Ionicons name="alert-circle" size={16} color="#d97706" />
-                    <Text style={styles.warningText}>
-                      Finger removed! Hold your finger down on the sensor to resume.
-                    </Text>
-                  </View>
-                )}
-
-                {phase === 'measuring' && (
+                {/* Progress Bar */}
+                {sensorActive && (
                   <View style={styles.progressRow}>
                     <View style={styles.progressBarTrack}>
                       <View style={[styles.progressBarFill, { width: `${progress}%` }]} />
@@ -331,14 +497,14 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
                 {/* Digits Display */}
                 <View style={styles.digitsRow}>
-                  <Text style={styles.digits}>{finalBpm || currentBpm || '--'}</Text>
+                  <Text style={styles.digits}>{finalBpm ?? currentBpm ?? '--'}</Text>
                   <Text style={styles.digitsUnit}>BPM</Text>
                 </View>
 
-                {/* Live ECG Wave View */}
+                {/* Real Live Optical PPG Waveform */}
                 <View style={styles.waveBox}>
                   <Svg width={chartWidth} height={chartHeight}>
-                    {wavePoints.length > 1 && (
+                    {polyPoints.length > 0 && (
                       <Polyline
                         points={polyPoints}
                         fill="none"
@@ -350,9 +516,13 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
                     )}
                   </Svg>
                   <View style={styles.liveBadge}>
-                    <View style={[styles.liveDot, isFingerPlaced && styles.liveDotPulsing]} />
+                    <View style={[styles.liveDot, { backgroundColor: qualityBadgeColor }]} />
                     <Text style={styles.liveText}>
-                      {isFingerPlaced ? 'PPG SIGNAL LOCKED' : 'WAITING FOR FINGER'}
+                      {fingerDetected
+                        ? `REAL PPG · ${signalQuality.toUpperCase()}`
+                        : sensorActive
+                        ? 'NO FINGER ON LENS'
+                        : 'SENSOR IDLE'}
                     </Text>
                   </View>
                 </View>
@@ -362,7 +532,7 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
               <View style={styles.tapModeContainer}>
                 <Text style={styles.tapPromptTitle}>Tap in Rhythm with Your Heartbeat</Text>
                 <Text style={styles.tapPromptSub}>
-                  Find your pulse at your wrist (radial artery) or neck (carotid). Tap the heart with every beat.
+                  Feel your pulse on your wrist (radial artery) or neck (carotid). Tap the heart on every beat.
                 </Text>
 
                 <TouchableOpacity
@@ -373,18 +543,18 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
                   <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
                     <Ionicons name="heart" size={64} color="#e11d48" />
                   </Animated.View>
-                  <Text style={styles.tapButtonText}>TAP HERE WITH PULSE</Text>
+                  <Text style={styles.tapButtonText}>TAP WITH PULSE</Text>
                 </TouchableOpacity>
 
                 <View style={styles.digitsRow}>
-                  <Text style={styles.digits}>{finalBpm || currentBpm || '--'}</Text>
+                  <Text style={styles.digits}>{finalBpm ?? currentBpm ?? '--'}</Text>
                   <Text style={styles.digitsUnit}>BPM</Text>
                 </View>
 
                 <Text style={styles.tapHint}>
                   {tapTimes.length < 3
-                    ? `Tap at least 3-8 times (${tapTimes.length}/8)`
-                    : `Cadence locked (${tapTimes.length} beats recorded)`}
+                    ? `Tap at least 3–8 times (${tapTimes.length}/8)`
+                    : `Measured from ${tapTimes.length} real beats`}
                 </Text>
               </View>
             )}
@@ -400,7 +570,6 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
                   Resting Norm for Age {userProfile.age}: {hrClassification.normalMin}-{hrClassification.normalMax} BPM
                 </Text>
 
-                {/* State selector */}
                 <View style={styles.contextGrid}>
                   {(['resting', 'morning', 'walking', 'workout'] as const).map((ctx) => (
                     <TouchableOpacity
@@ -426,8 +595,8 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
                 <Text style={styles.saveBtnText}>Save Pulse to Vitals Log</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose} activeOpacity={0.8}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} activeOpacity={0.8}>
+                <Text style={styles.cancelBtnText}>Close</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -530,81 +699,94 @@ const styles = StyleSheet.create({
     padding: 18,
     alignItems: 'center',
   },
-  permissionBox: {
+  errorBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    gap: 12,
-  },
-  permissionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0f172a',
-  },
-  permissionDesc: {
-    fontSize: 12,
-    color: '#64748b',
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  permissionBtn: {
-    backgroundColor: '#e11d48',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 10,
-    marginTop: 8,
-  },
-  permissionBtnText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  cameraContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
     width: '100%',
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  hiddenCamera: {
-    width: 1,
-    height: 1,
-    position: 'absolute',
-    opacity: 0,
+  errorText: {
+    fontSize: 11,
+    color: '#b91c1c',
+    flex: 1,
+    lineHeight: 15,
   },
-  sensorPad: {
+  sensorStatusCard: {
     width: '100%',
     borderRadius: 16,
-    paddingVertical: 20,
+    paddingVertical: 18,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
+    marginBottom: 12,
   },
-  sensorPadIdle: {
+  sensorStatusIdle: {
     backgroundColor: '#fff1f2',
     borderColor: '#fda4af',
   },
-  sensorPadActive: {
+  sensorStatusWaiting: {
+    backgroundColor: '#fef3c7',
+    borderColor: '#f59e0b',
+  },
+  sensorStatusLocked: {
     backgroundColor: '#e11d48',
     borderColor: '#9f1239',
   },
-  sensorPadTitle: {
-    fontSize: 13,
+  sensorStatusTitle: {
+    fontSize: 12,
     fontWeight: '800',
     color: '#be123c',
     marginTop: 8,
-    letterSpacing: 0.5,
-  },
-  sensorPadTitleActive: {
-    color: '#ffffff',
-  },
-  sensorPadSub: {
-    fontSize: 11,
-    color: '#9f1239',
-    marginTop: 3,
+    letterSpacing: 0.4,
     textAlign: 'center',
   },
-  sensorPadSubActive: {
-    color: '#fecdd3',
+  sensorStatusTitleActive: {
+    color: '#ffffff',
+  },
+  sensorStatusSub: {
+    fontSize: 11,
+    color: '#475569',
+    marginTop: 4,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  sensorStatusSubActive: {
+    color: '#ffe4e6',
+  },
+  startCameraBtn: {
+    marginTop: 12,
+    backgroundColor: '#e11d48',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  startCameraBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  stopCameraBtn: {
+    marginTop: 10,
+    backgroundColor: 'rgba(15, 23, 42, 0.25)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  stopCameraBtnText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
   },
   completedHeartCircle: {
     width: 80,
@@ -613,41 +795,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#dcfce7',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  guidanceBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f0f9ff',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 8,
-    width: '100%',
-    marginBottom: 10,
-  },
-  guidanceText: {
-    fontSize: 11,
-    color: '#0369a1',
-    flex: 1,
-    lineHeight: 15,
-  },
-  warningBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 8,
-    width: '100%',
-    marginBottom: 10,
-  },
-  warningText: {
-    fontSize: 11,
-    color: '#b45309',
-    fontWeight: '600',
-    flex: 1,
-    lineHeight: 15,
+    marginBottom: 12,
   },
   progressRow: {
     flexDirection: 'row',
@@ -671,7 +819,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#64748b',
-    width: 32,
+    width: 34,
   },
   digitsRow: {
     flexDirection: 'row',
@@ -698,7 +846,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     position: 'relative',
-    marginTop: 6,
+    marginTop: 4,
   },
   liveBadge: {
     position: 'absolute',
@@ -707,7 +855,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -716,15 +864,11 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#64748b',
-  },
-  liveDotPulsing: {
-    backgroundColor: '#22c55e',
   },
   liveText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#94a3b8',
+    color: '#cbd5e1',
     letterSpacing: 0.5,
   },
   tapModeContainer: {
