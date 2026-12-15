@@ -8,6 +8,8 @@ import {
   ScrollView,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
@@ -93,7 +95,10 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
 
   return (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+      <KeyboardAvoidingView
+        style={[styles.overlay, { backgroundColor: colors.overlay }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={[styles.sheet, { backgroundColor: colors.card }]}>
           {/* Header */}
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
@@ -111,7 +116,12 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             {/* Correlation Summary Card */}
             <View style={[styles.corrCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
               <Text style={[styles.corrLabel, { color: colors.textFaint }]}>BLOOD PRESSURE RESPONSE ANALYTICS</Text>
@@ -266,7 +276,7 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
             )}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
