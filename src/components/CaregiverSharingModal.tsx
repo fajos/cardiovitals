@@ -136,7 +136,7 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
     if (!caregiverShareCode) return;
     await Share.share({
       title: 'CardioVitals Pro Caregiver Code',
-      message: caregiverShareCode,
+      message: `Track my latest blood pressure in CardioVitals Pro using Caregiver Code: ${caregiverShareCode}`,
     });
   };
 
