@@ -74,7 +74,7 @@ function MainApp() {
       <Header
         onOpenAddModal={() => handleOpenAddModal('bp')}
         onOpenPPG={() => setPpgOpen(true)}
-        onOpenScanner={() => setScannerOpen(true)}
+        onOpenScanner={() => requirePro('Food & Sodium Barcode Scanner', () => setScannerOpen(true))}
         onOpenReport={() => requirePro('Doctor PDF Clinical Reports', () => setReportOpen(true))}
         onOpenBluetooth={() => requirePro('Bluetooth Cuff & HR Sync', () => setBleOpen(true))}
       />

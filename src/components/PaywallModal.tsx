@@ -43,6 +43,13 @@ const PRO_BENEFITS = [
     desc: 'Auto-import readings from Omron, Beurer, Withings & standard BLE cuffs.',
   },
   {
+    icon: 'barcode',
+    color: '#059669',
+    bg: '#ecfdf5',
+    title: 'Live Food & Sodium Barcode Scanner',
+    desc: 'Scan packaged foods for hidden sodium, Nutri-Score & DASH heart safety.',
+  },
+  {
     icon: 'trending-up',
     color: '#d97706',
     bg: '#fef3c7',
