@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { MedicationItem } from '../types';
 
 interface MedicationCorrelationModalProps {
@@ -22,6 +23,7 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
   visible,
   onClose,
 }) => {
+  const { colors, isDark } = useTheme();
   const { medications, bpRecords, addMedication, toggleMedicationTakenToday, deleteMedication } =
     useHealth();
 
@@ -91,53 +93,53 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
 
   return (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.sheet}>
+      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.header}>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="medkit" size={19} color="#e11d48" />
+              <View style={[styles.iconCircle, { backgroundColor: colors.accentSoft }]}>
+                <Ionicons name="medkit" size={19} color={colors.accent} />
               </View>
               <View>
-                <Text style={styles.headerTitle}>Medication & BP Correlation</Text>
-                <Text style={styles.headerSub}>Track adherence and blood pressure response</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Medication & BP Correlation</Text>
+                <Text style={[styles.headerSub, { color: colors.textMuted }]}>Track adherence and blood pressure response</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} showsVerticalScrollIndicator={false}>
             {/* Correlation Summary Card */}
-            <View style={styles.corrCard}>
-              <Text style={styles.corrLabel}>BLOOD PRESSURE RESPONSE ANALYTICS</Text>
+            <View style={[styles.corrCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+              <Text style={[styles.corrLabel, { color: colors.textFaint }]}>BLOOD PRESSURE RESPONSE ANALYTICS</Text>
               {correlation.onMed && correlation.offMed ? (
                 <>
                   <View style={styles.corrGrid}>
-                    <View style={styles.corrBox}>
-                      <Text style={styles.corrBoxTitle}>On Medication Days</Text>
-                      <Text style={styles.corrVal}>
+                    <View style={[styles.corrBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <Text style={[styles.corrBoxTitle, { color: colors.textMuted }]}>On Medication Days</Text>
+                      <Text style={[styles.corrVal, { color: colors.text }]}>
                         {correlation.onMed.sys}/{correlation.onMed.dia}
                       </Text>
-                      <Text style={styles.corrMeta}>{correlation.onMed.count} reading(s)</Text>
+                      <Text style={[styles.corrMeta, { color: colors.textFaint }]}>{correlation.onMed.count} reading(s)</Text>
                     </View>
-                    <View style={styles.corrBox}>
-                      <Text style={styles.corrBoxTitle}>Off / Pre-Med Days</Text>
-                      <Text style={styles.corrVal}>
+                    <View style={[styles.corrBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <Text style={[styles.corrBoxTitle, { color: colors.textMuted }]}>Off / Pre-Med Days</Text>
+                      <Text style={[styles.corrVal, { color: colors.text }]}>
                         {correlation.offMed.sys}/{correlation.offMed.dia}
                       </Text>
-                      <Text style={styles.corrMeta}>{correlation.offMed.count} reading(s)</Text>
+                      <Text style={[styles.corrMeta, { color: colors.textFaint }]}>{correlation.offMed.count} reading(s)</Text>
                     </View>
                   </View>
-                  <View style={styles.deltaBanner}>
+                  <View style={[styles.deltaBanner, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Ionicons
                       name={(correlation.deltaSys ?? 0) <= 0 ? 'trending-down' : 'trending-up'}
                       size={16}
-                      color={(correlation.deltaSys ?? 0) <= 0 ? '#059669' : '#d97706'}
+                      color={(correlation.deltaSys ?? 0) <= 0 ? '#10b981' : '#f59e0b'}
                     />
-                    <Text style={styles.deltaText}>
+                    <Text style={[styles.deltaText, { color: colors.textSecondary }]}>
                       Average difference: {correlation.deltaSys! > 0 ? '+' : ''}
                       {correlation.deltaSys} / {correlation.deltaDia! > 0 ? '+' : ''}
                       {correlation.deltaDia} mmHg on medication days
@@ -145,7 +147,7 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
                   </View>
                 </>
               ) : (
-                <Text style={styles.corrEmpty}>
+                <Text style={[styles.corrEmpty, { color: colors.textMuted }]}>
                   Add your medications below, mark them taken, and log BP readings to compare your average blood pressure on medication vs. off-medication days.
                 </Text>
               )}
@@ -153,7 +155,7 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
 
             {/* Medications Header */}
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>MY MEDICATIONS ({medications.length})</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textFaint }]}>MY MEDICATIONS ({medications.length})</Text>
               <TouchableOpacity
                 style={styles.addChip}
                 onPress={() => setShowAdd((v) => !v)}
@@ -166,26 +168,26 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
 
             {/* Add Form */}
             {showAdd && (
-              <View style={styles.addForm}>
+              <View style={[styles.addForm, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                   placeholder="Medication name (e.g. Amlodipine, Lisinopril)"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={colors.textFaint}
                   value={name}
                   onChangeText={setName}
                 />
                 <View style={styles.inputRow}>
                   <TextInput
-                    style={[styles.input, styles.half]}
+                    style={[styles.input, styles.half, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                     placeholder="Dosage (e.g. 5 mg)"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={colors.textFaint}
                     value={dosage}
                     onChangeText={setDosage}
                   />
                   <TextInput
-                    style={[styles.input, styles.half]}
+                    style={[styles.input, styles.half, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                     placeholder="Time (08:00)"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={colors.textFaint}
                     value={scheduleTime}
                     onChangeText={setScheduleTime}
                   />
@@ -194,10 +196,14 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
                   {(['daily', 'twice_daily', 'as_needed'] as const).map((f) => (
                     <TouchableOpacity
                       key={f}
-                      style={[styles.freqBtn, frequency === f && styles.freqBtnActive]}
+                      style={[
+                        styles.freqBtn,
+                        { backgroundColor: colors.card, borderColor: colors.border },
+                        frequency === f && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                      ]}
                       onPress={() => setFrequency(f)}
                     >
-                      <Text style={[styles.freqText, frequency === f && styles.freqTextActive]}>
+                      <Text style={[styles.freqText, { color: colors.textMuted }, frequency === f && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                         {f === 'daily' ? 'Daily' : f === 'twice_daily' ? '2x Daily' : 'As Needed'}
                       </Text>
                     </TouchableOpacity>
@@ -211,10 +217,10 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
 
             {/* Medication List */}
             {medications.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Ionicons name="medkit-outline" size={32} color="#94a3b8" />
-                <Text style={styles.emptyTitle}>No Medications Added</Text>
-                <Text style={styles.emptySub}>
+              <View style={[styles.emptyCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Ionicons name="medkit-outline" size={32} color={colors.textFaint} />
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>No Medications Added</Text>
+                <Text style={[styles.emptySub, { color: colors.textMuted }]}>
                   Tap "Add Med" to track prescriptions like Amlodipine, Losartan, or Lisinopril.
                 </Text>
               </View>
@@ -222,24 +228,28 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
               medications.map((med) => {
                 const takenToday = med.takenDates.includes(todayStr);
                 return (
-                  <View key={med.id} style={styles.medCard}>
+                  <View key={med.id} style={[styles.medCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                     <View style={styles.medLeft}>
-                      <Text style={styles.medName}>{med.name}</Text>
-                      <Text style={styles.medMeta}>
+                      <Text style={[styles.medName, { color: colors.text }]}>{med.name}</Text>
+                      <Text style={[styles.medMeta, { color: colors.textMuted }]}>
                         {med.dosage} · {med.scheduleTime} · {med.takenDates.length} day(s) logged
                       </Text>
                     </View>
                     <View style={styles.medActions}>
                       <TouchableOpacity
-                        style={[styles.takeBtn, takenToday && styles.takeBtnDone]}
+                        style={[
+                          styles.takeBtn,
+                          { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' },
+                          takenToday && styles.takeBtnDone,
+                        ]}
                         onPress={() => toggleMedicationTakenToday(med.id, todayStr)}
                       >
                         <Ionicons
                           name={takenToday ? 'checkmark-circle' : 'ellipse-outline'}
                           size={15}
-                          color={takenToday ? '#ffffff' : '#059669'}
+                          color={takenToday ? '#ffffff' : '#10b981'}
                         />
-                        <Text style={[styles.takeBtnText, takenToday && styles.takeBtnTextDone]}>
+                        <Text style={[styles.takeBtnText, { color: isDark ? '#6ee7b7' : '#059669' }, takenToday && styles.takeBtnTextDone]}>
                           {takenToday ? 'Taken' : 'Take'}
                         </Text>
                       </TouchableOpacity>
@@ -247,7 +257,7 @@ export const MedicationCorrelationModal: React.FC<MedicationCorrelationModalProp
                         onPress={() => handleDelete(med.id, med.name)}
                         style={styles.trashBtn}
                       >
-                        <Ionicons name="trash-outline" size={16} color="#94a3b8" />
+                        <Ionicons name="trash-outline" size={16} color={colors.textFaint} />
                       </TouchableOpacity>
                     </View>
                   </View>

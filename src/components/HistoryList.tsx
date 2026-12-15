@@ -9,10 +9,12 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { BP_STAGES, exportRecordsToCSVNative } from '../utils/healthCalculations';
 import { BPStage, BloodPressureRecord } from '../types';
 
 export const HistoryList: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const { bpRecords, deleteBPRecord } = useHealth();
   const [filterStage, setFilterStage] = useState<BPStage | 'all'>('all');
 
@@ -42,32 +44,46 @@ export const HistoryList: React.FC = () => {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
       {/* Top Action Bar */}
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View>
-          <Text style={styles.topTitle}>Measurement Journal</Text>
-          <Text style={styles.topSub}>
+          <Text style={[styles.topTitle, { color: colors.text }]}>Measurement Journal</Text>
+          <Text style={[styles.topSub, { color: colors.textMuted }]}>
             {bpRecords.length} {bpRecords.length === 1 ? 'Reading' : 'Readings'} Recorded
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.exportBtn} onPress={handleExportCSV} activeOpacity={0.7}>
-          <Ionicons name="share-outline" size={16} color="#e11d48" />
-          <Text style={styles.exportBtnText}>Share CSV</Text>
+        <TouchableOpacity
+          style={[styles.exportBtn, { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder }]}
+          onPress={handleExportCSV}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="share-outline" size={16} color={colors.accent} />
+          <Text style={[styles.exportBtnText, { color: colors.accent }]}>Share CSV</Text>
         </TouchableOpacity>
       </View>
 
       {/* Filter Chips */}
       <View style={styles.chipsScroll}>
         <TouchableOpacity
-          style={[styles.chip, filterStage === 'all' && styles.chipActive]}
+          style={[
+            styles.chip,
+            { backgroundColor: colors.card, borderColor: colors.border },
+            filterStage === 'all' && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+          ]}
           onPress={() => setFilterStage('all')}
         >
-          <Text style={[styles.chipText, filterStage === 'all' && styles.chipTextActive]}>
+          <Text
+            style={[
+              styles.chipText,
+              { color: colors.textMuted },
+              filterStage === 'all' && { color: isDark ? '#0f172a' : '#ffffff' },
+            ]}
+          >
             All ({bpRecords.length})
           </Text>
         </TouchableOpacity>
@@ -76,10 +92,20 @@ export const HistoryList: React.FC = () => {
           return (
             <TouchableOpacity
               key={s}
-              style={[styles.chip, filterStage === s && styles.chipActive]}
+              style={[
+                styles.chip,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                filterStage === s && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+              ]}
               onPress={() => setFilterStage(s)}
             >
-              <Text style={[styles.chipText, filterStage === s && styles.chipTextActive]}>
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: colors.textMuted },
+                  filterStage === s && { color: isDark ? '#0f172a' : '#ffffff' },
+                ]}
+              >
                 {BP_STAGES[s].label.split(' ')[0]} ({count})
               </Text>
             </TouchableOpacity>
@@ -89,16 +115,16 @@ export const HistoryList: React.FC = () => {
 
       {/* Records List or Empty State */}
       {filtered.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="journal-outline" size={36} color="#94a3b8" />
+        <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.emptyIconCircle, { backgroundColor: colors.cardAlt }]}>
+            <Ionicons name="journal-outline" size={36} color={colors.textFaint} />
           </View>
-          <Text style={styles.emptyTitle}>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
             {bpRecords.length === 0
               ? 'No Blood Pressure Readings'
               : 'No Readings in this Category'}
           </Text>
-          <Text style={styles.emptySub}>
+          <Text style={[styles.emptySub, { color: colors.textMuted }]}>
             {bpRecords.length === 0
               ? 'Tap the "+ Log" button at the top of the screen to add your first systolic & diastolic reading.'
               : 'Try selecting "All" or choosing another stage filter to see your history.'}
@@ -111,18 +137,18 @@ export const HistoryList: React.FC = () => {
             const date = new Date(item.timestamp);
 
             return (
-              <View key={item.id} style={styles.recordCard}>
+              <View key={item.id} style={[styles.recordCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.cardLeft}>
                   <View style={[styles.stageStrip, { backgroundColor: stageInfo.color }]} />
                   <View style={styles.recordInfo}>
                     <View style={styles.recordValuesRow}>
-                      <Text style={styles.recordPressure}>
+                      <Text style={[styles.recordPressure, { color: colors.text }]}>
                         {item.systolic}/{item.diastolic}
                       </Text>
-                      <Text style={styles.recordUnit}>mmHg</Text>
-                      <View style={styles.pulseTag}>
-                        <Ionicons name="heart" size={12} color="#e11d48" />
-                        <Text style={styles.pulseText}>{item.pulse} BPM</Text>
+                      <Text style={[styles.recordUnit, { color: colors.textFaint }]}>mmHg</Text>
+                      <View style={[styles.pulseTag, { backgroundColor: colors.accentSoft }]}>
+                        <Ionicons name="heart" size={12} color={colors.accent} />
+                        <Text style={[styles.pulseText, { color: colors.accent }]}>{item.pulse} BPM</Text>
                       </View>
                     </View>
 
@@ -132,11 +158,11 @@ export const HistoryList: React.FC = () => {
                           {stageInfo.label}
                         </Text>
                       </View>
-                      <Text style={styles.dateText}>
+                      <Text style={[styles.dateText, { color: colors.textMuted }]}>
                         {date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ·{' '}
                         {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </Text>
-                      <Text style={styles.armText}>
+                      <Text style={[styles.armText, { color: colors.textFaint }]}>
                         · {item.arm} arm, {item.position}
                       </Text>
                     </View>
@@ -144,14 +170,14 @@ export const HistoryList: React.FC = () => {
                     {item.tags && item.tags.length > 0 && (
                       <View style={styles.tagsRow}>
                         {item.tags.map((tag) => (
-                          <View key={tag} style={styles.tagPill}>
-                            <Text style={styles.tagText}>{tag}</Text>
+                          <View key={tag} style={[styles.tagPill, { backgroundColor: colors.cardAlt }]}>
+                            <Text style={[styles.tagText, { color: colors.textSecondary }]}>{tag}</Text>
                           </View>
                         ))}
                       </View>
                     )}
 
-                    {item.notes ? <Text style={styles.notesText}>"{item.notes}"</Text> : null}
+                    {item.notes ? <Text style={[styles.notesText, { color: colors.textMuted }]}>"{item.notes}"</Text> : null}
                   </View>
                 </View>
 
@@ -160,7 +186,7 @@ export const HistoryList: React.FC = () => {
                   onPress={() => handleDelete(item.id)}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="trash-outline" size={16} color="#cbd5e1" />
+                  <Ionicons name="trash-outline" size={16} color={colors.textFaint} />
                 </TouchableOpacity>
               </View>
             );

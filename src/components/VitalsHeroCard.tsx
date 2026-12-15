@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { BP_STAGES, classifyHeartRate } from '../utils/healthCalculations';
 
 interface VitalsHeroCardProps {
@@ -13,6 +14,7 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
   onOpenAddModal,
   onOpenPPG,
 }) => {
+  const { colors, isDark } = useTheme();
   const {
     bpRecords,
     hrRecords,
@@ -128,19 +130,19 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
         <View style={styles.vitalsRow}>
           {/* Heart Rate Card */}
           <TouchableOpacity
-            style={styles.vitalCard}
+            style={[styles.vitalCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => onOpenAddModal('hr')}
             activeOpacity={0.7}
           >
             <View style={styles.vitalCardHeader}>
-              <View style={[styles.vitalIconBox, { backgroundColor: '#ffe4e6' }]}>
-                <Ionicons name="heart" size={15} color="#e11d48" />
+              <View style={[styles.vitalIconBox, { backgroundColor: isDark ? '#3b1220' : '#ffe4e6' }]}>
+                <Ionicons name="heart" size={15} color={colors.accent} />
               </View>
-              <Text style={styles.vitalCardTitle} numberOfLines={1}>HEART RATE</Text>
+              <Text style={[styles.vitalCardTitle, { color: colors.textFaint }]} numberOfLines={1}>HEART RATE</Text>
             </View>
             <View style={styles.vitalValueRow}>
-              <Text style={styles.vitalNumber}>{latestHR ? latestHR.bpm : '--'}</Text>
-              <Text style={styles.vitalUnit}>BPM</Text>
+              <Text style={[styles.vitalNumber, { color: colors.text }]}>{latestHR ? latestHR.bpm : '--'}</Text>
+              <Text style={[styles.vitalUnit, { color: colors.textMuted }]}>BPM</Text>
             </View>
             <Text style={[styles.vitalStatus, { color: hrStatus?.color || '#10b981' }]} numberOfLines={1}>
               {hrStatus ? hrStatus.label : 'Norm 60-100'}
@@ -149,21 +151,21 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
 
           {/* Blood Sugar Card */}
           <TouchableOpacity
-            style={styles.vitalCard}
+            style={[styles.vitalCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => onOpenAddModal('sugar')}
             activeOpacity={0.7}
           >
             <View style={styles.vitalCardHeader}>
-              <View style={[styles.vitalIconBox, { backgroundColor: '#ecfdf5' }]}>
+              <View style={[styles.vitalIconBox, { backgroundColor: isDark ? '#064e3b' : '#ecfdf5' }]}>
                 <Ionicons name="water" size={15} color="#10b981" />
               </View>
-              <Text style={styles.vitalCardTitle} numberOfLines={1}>BLOOD SUGAR</Text>
+              <Text style={[styles.vitalCardTitle, { color: colors.textFaint }]} numberOfLines={1}>BLOOD SUGAR</Text>
             </View>
             <View style={styles.vitalValueRow}>
-              <Text style={styles.vitalNumber}>{latestBS ? latestBS.value : '--'}</Text>
-              <Text style={styles.vitalUnit}>{latestBS?.unit || 'mg/dL'}</Text>
+              <Text style={[styles.vitalNumber, { color: colors.text }]}>{latestBS ? latestBS.value : '--'}</Text>
+              <Text style={[styles.vitalUnit, { color: colors.textMuted }]}>{latestBS?.unit || 'mg/dL'}</Text>
             </View>
-            <Text style={styles.vitalSub} numberOfLines={1}>
+            <Text style={[styles.vitalSub, { color: colors.textMuted }]} numberOfLines={1}>
               {latestBS ? latestBS.timing.replace(/_/g, ' ') : 'Fasting < 100'}
             </Text>
           </TouchableOpacity>
@@ -172,19 +174,19 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
         <View style={styles.vitalsRow}>
           {/* Weight & BMI Card */}
           <TouchableOpacity
-            style={styles.vitalCard}
+            style={[styles.vitalCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => onOpenAddModal('weight')}
             activeOpacity={0.7}
           >
             <View style={styles.vitalCardHeader}>
-              <View style={[styles.vitalIconBox, { backgroundColor: '#eff6ff' }]}>
+              <View style={[styles.vitalIconBox, { backgroundColor: isDark ? '#1e3a5f' : '#eff6ff' }]}>
                 <Ionicons name="scale" size={15} color="#3b82f6" />
               </View>
-              <Text style={styles.vitalCardTitle} numberOfLines={1}>WEIGHT & BMI</Text>
+              <Text style={[styles.vitalCardTitle, { color: colors.textFaint }]} numberOfLines={1}>WEIGHT & BMI</Text>
             </View>
             <View style={styles.vitalValueRow}>
-              <Text style={styles.vitalNumber}>{latestWeight ? latestWeight.weightKg : '--'}</Text>
-              <Text style={styles.vitalUnit}>kg</Text>
+              <Text style={[styles.vitalNumber, { color: colors.text }]}>{latestWeight ? latestWeight.weightKg : '--'}</Text>
+              <Text style={[styles.vitalUnit, { color: colors.textMuted }]}>kg</Text>
             </View>
             <Text style={[styles.vitalStatus, { color: '#3b82f6' }]} numberOfLines={1}>
               {latestWeight ? `BMI ${latestWeight.bmi}` : 'Target: 74 kg'}
@@ -192,24 +194,24 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
           </TouchableOpacity>
 
           {/* Daily Hydration Card */}
-          <View style={styles.vitalCard}>
+          <View style={[styles.vitalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.vitalCardHeader}>
-              <View style={[styles.vitalIconBox, { backgroundColor: '#f0f9ff' }]}>
-                <Ionicons name="water-outline" size={15} color="#0284c7" />
+              <View style={[styles.vitalIconBox, { backgroundColor: isDark ? '#0c4a6e' : '#f0f9ff' }]}>
+                <Ionicons name="water-outline" size={15} color="#38bdf8" />
               </View>
               <TouchableOpacity
-                style={styles.waterQuickBtn}
+                style={[styles.waterQuickBtn, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}
                 onPress={() => addWater(250)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.waterQuickBtnText}>+250ml</Text>
+                <Text style={[styles.waterQuickBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>+250ml</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.vitalValueRow}>
-              <Text style={styles.vitalNumber}>{todayWater.totalMl}</Text>
-              <Text style={styles.vitalUnit} numberOfLines={1}>/ {todayWater.goalMl}ml</Text>
+              <Text style={[styles.vitalNumber, { color: colors.text }]}>{todayWater.totalMl}</Text>
+              <Text style={[styles.vitalUnit, { color: colors.textMuted }]} numberOfLines={1}>/ {todayWater.goalMl}ml</Text>
             </View>
-            <View style={styles.progressBarBg}>
+            <View style={[styles.progressBarBg, { backgroundColor: colors.cardAlt }]}>
               <View style={[styles.progressBarFill, { width: `${waterPct}%` }]} />
             </View>
           </View>
@@ -217,21 +219,21 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
       </View>
 
       {/* Pedometer Activity Row */}
-      <View style={styles.stepCard}>
+      <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.stepLeft}>
-          <View style={styles.stepIconBox}>
-            <Ionicons name="walk" size={20} color="#d97706" />
+          <View style={[styles.stepIconBox, { backgroundColor: isDark ? '#451a03' : '#fef3c7' }]}>
+            <Ionicons name="walk" size={20} color="#f59e0b" />
           </View>
           <View style={styles.stepTextCol}>
-            <Text style={styles.stepTitle} numberOfLines={1}>Pedometer & Activity</Text>
-            <Text style={styles.stepSub} numberOfLines={1}>
+            <Text style={[styles.stepTitle, { color: colors.text }]} numberOfLines={1}>Pedometer & Activity</Text>
+            <Text style={[styles.stepSub, { color: colors.textMuted }]} numberOfLines={1}>
               {todaySteps.steps.toLocaleString()} / {todaySteps.goalSteps.toLocaleString()} steps ({stepPct}%)
             </Text>
           </View>
         </View>
         <View style={styles.stepRight}>
-          <Text style={styles.stepKm}>{todaySteps.distanceKm} km</Text>
-          <Text style={styles.stepKcal}>{todaySteps.caloriesKcal} kcal</Text>
+          <Text style={[styles.stepKm, { color: colors.text }]}>{todaySteps.distanceKm} km</Text>
+          <Text style={[styles.stepKcal, { color: colors.textFaint }]}>{todaySteps.caloriesKcal} kcal</Text>
         </View>
       </View>
     </View>

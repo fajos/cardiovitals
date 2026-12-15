@@ -10,9 +10,11 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { HealthChallenge } from '../types';
 
 export const ChallengesView: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const {
     challenges,
     bpRecords,
@@ -127,7 +129,7 @@ export const ChallengesView: React.FC = () => {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
@@ -160,20 +162,20 @@ export const ChallengesView: React.FC = () => {
       </View>
 
       {/* Top Segmented Switch: My Routine vs Explore Library */}
-      <View style={styles.tabSwitch}>
+      <View style={[styles.tabSwitch, { backgroundColor: colors.pillBg }]}>
         <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'routine' && styles.tabBtnActive]}
+          style={[styles.tabBtn, activeTab === 'routine' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
           onPress={() => setActiveTab('routine')}
         >
-          <Text style={[styles.tabBtnText, activeTab === 'routine' && styles.tabBtnTextActive]}>
+          <Text style={[styles.tabBtnText, { color: colors.textMuted }, activeTab === 'routine' && { color: colors.text }]}>
             My Routine ({activeChallenges.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'explore' && styles.tabBtnActive]}
+          style={[styles.tabBtn, activeTab === 'explore' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
           onPress={() => setActiveTab('explore')}
         >
-          <Text style={[styles.tabBtnText, activeTab === 'explore' && styles.tabBtnTextActive]}>
+          <Text style={[styles.tabBtnText, { color: colors.textMuted }, activeTab === 'explore' && { color: colors.text }]}>
             Explore Library ({challenges.length})
           </Text>
         </TouchableOpacity>
@@ -181,12 +183,12 @@ export const ChallengesView: React.FC = () => {
 
       {activeTab === 'routine' ? (
         activeChallenges.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIcon}>
+          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#431407' : '#fff7ed' }]}>
               <Ionicons name="sparkles-outline" size={32} color="#ea580c" />
             </View>
-            <Text style={styles.emptyTitle}>Build Your Focused Routine</Text>
-            <Text style={styles.emptySub}>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>Build Your Focused Routine</Text>
+            <Text style={[styles.emptySub, { color: colors.textMuted }]}>
               Pick 3–5 habits from the Explore Library that fit your lifestyle, or create your own custom routine.
             </Text>
             <TouchableOpacity
@@ -205,21 +207,31 @@ export const ChallengesView: React.FC = () => {
               return (
                 <View
                   key={ch.id}
-                  style={[styles.routineCard, isDoneToday && styles.routineCardDone]}
+                  style={[
+                    styles.routineCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    isDoneToday && { backgroundColor: isDark ? '#052e16' : '#f0fdf4', borderColor: isDark ? '#166534' : '#bbf7d0' },
+                  ]}
                 >
                   <View style={styles.cardTopRow}>
-                    <View style={[styles.iconBox, isDoneToday && styles.iconBoxDone]}>
+                    <View
+                      style={[
+                        styles.iconBox,
+                        { backgroundColor: colors.accentSoft },
+                        isDoneToday && { backgroundColor: isDark ? '#064e3b' : '#d1fae5' },
+                      ]}
+                    >
                       <Ionicons
                         name={getIcon(ch.iconName)}
                         size={19}
-                        color={isDoneToday ? '#059669' : '#e11d48'}
+                        color={isDoneToday ? '#10b981' : colors.accent}
                       />
                     </View>
                     <View style={styles.cardTextCol}>
-                      <Text style={styles.challengeTitle} numberOfLines={1}>
+                      <Text style={[styles.challengeTitle, { color: colors.text }]} numberOfLines={1}>
                         {ch.title}
                       </Text>
-                      <Text style={styles.challengeDesc} numberOfLines={2}>
+                      <Text style={[styles.challengeDesc, { color: colors.textMuted }]} numberOfLines={2}>
                         {ch.description}
                       </Text>
                     </View>
@@ -228,29 +240,30 @@ export const ChallengesView: React.FC = () => {
                       onPress={() => toggleChallengeActive(ch.id)}
                       activeOpacity={0.7}
                     >
-                      <Ionicons name="remove-circle-outline" size={18} color="#94a3b8" />
+                      <Ionicons name="remove-circle-outline" size={18} color={colors.textFaint} />
                     </TouchableOpacity>
                   </View>
 
                   {syncHint && (
-                    <View style={styles.syncPill}>
-                      <Ionicons name="pulse" size={12} color="#0284c7" />
-                      <Text style={styles.syncPillText}>{syncHint}</Text>
+                    <View style={[styles.syncPill, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}>
+                      <Ionicons name="pulse" size={12} color={isDark ? '#38bdf8' : '#0284c7'} />
+                      <Text style={[styles.syncPillText, { color: isDark ? '#bae6fd' : '#0369a1' }]}>{syncHint}</Text>
                     </View>
                   )}
 
                   {/* 7-Day Visual Dot Trail */}
-                  <View style={styles.weekRow}>
+                  <View style={[styles.weekRow, { backgroundColor: colors.cardAlt }]}>
                     {last7Days.map((d) => {
                       const done = ch.completedDates.includes(d.dateStr);
                       return (
                         <View key={d.dateStr} style={styles.dayCol}>
-                          <Text style={[styles.dayLetter, d.isToday && styles.dayLetterToday]}>
+                          <Text style={[styles.dayLetter, { color: colors.textFaint }, d.isToday && { color: colors.text, fontWeight: '900' }]}>
                             {d.letter}
                           </Text>
                           <View
                             style={[
                               styles.dayDot,
+                              { backgroundColor: colors.card, borderColor: colors.border },
                               done && styles.dayDotDone,
                               d.isToday && !done && styles.dayDotTodayRing,
                             ]}
@@ -266,20 +279,24 @@ export const ChallengesView: React.FC = () => {
                   <View style={styles.cardBottomRow}>
                     <View style={styles.streakBox}>
                       <Ionicons name="flame" size={14} color="#f97316" />
-                      <Text style={styles.streakText}>{ch.currentStreak} day streak</Text>
+                      <Text style={[styles.streakText, { color: colors.textSecondary }]}>{ch.currentStreak} day streak</Text>
                     </View>
 
                     <TouchableOpacity
-                      style={[styles.checkBtn, isDoneToday && styles.checkBtnDone]}
+                      style={[
+                        styles.checkBtn,
+                        { backgroundColor: isDark ? '#064e3b' : '#ecfdf5', borderColor: isDark ? '#059669' : '#a7f3d0' },
+                        isDoneToday && styles.checkBtnDone,
+                      ]}
                       onPress={() => toggleChallengeDay(ch.id, todayStr)}
                       activeOpacity={0.75}
                     >
                       <Ionicons
                         name={isDoneToday ? 'checkmark-circle' : 'checkmark-circle-outline'}
                         size={16}
-                        color={isDoneToday ? '#ffffff' : '#059669'}
+                        color={isDoneToday ? '#ffffff' : '#10b981'}
                       />
-                      <Text style={[styles.checkBtnText, isDoneToday && styles.checkBtnTextDone]}>
+                      <Text style={[styles.checkBtnText, { color: isDark ? '#6ee7b7' : '#059669' }, isDoneToday && styles.checkBtnTextDone]}>
                         {isDoneToday ? 'Completed' : 'Check In'}
                       </Text>
                     </TouchableOpacity>
@@ -296,10 +313,20 @@ export const ChallengesView: React.FC = () => {
             {(['all', 'habit', 'diet', 'activity', 'mind'] as const).map((cat) => (
               <TouchableOpacity
                 key={cat}
-                style={[styles.catPill, selectedCategory === cat && styles.catPillActive]}
+                style={[
+                  styles.catPill,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                  selectedCategory === cat && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                ]}
                 onPress={() => setSelectedCategory(cat)}
               >
-                <Text style={[styles.catText, selectedCategory === cat && styles.catTextActive]}>
+                <Text
+                  style={[
+                    styles.catText,
+                    { color: colors.textMuted },
+                    selectedCategory === cat && { color: isDark ? '#0f172a' : '#ffffff' },
+                  ]}
+                >
                   {cat === 'all' ? 'All' : cat.charAt(0).toUpperCase() + cat.slice(1)}
                 </Text>
               </TouchableOpacity>
@@ -308,29 +335,32 @@ export const ChallengesView: React.FC = () => {
 
           <View style={styles.listCol}>
             {exploreFiltered.map((ch) => (
-              <View key={ch.id} style={styles.exploreCard}>
-                <View style={styles.iconBox}>
-                  <Ionicons name={getIcon(ch.iconName)} size={19} color="#e11d48" />
+              <View key={ch.id} style={[styles.exploreCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[styles.iconBox, { backgroundColor: colors.accentSoft }]}>
+                  <Ionicons name={getIcon(ch.iconName)} size={19} color={colors.accent} />
                 </View>
                 <View style={styles.cardTextCol}>
-                  <Text style={styles.challengeTitle} numberOfLines={1}>
+                  <Text style={[styles.challengeTitle, { color: colors.text }]} numberOfLines={1}>
                     {ch.title}
                   </Text>
-                  <Text style={styles.challengeDesc} numberOfLines={2}>
+                  <Text style={[styles.challengeDesc, { color: colors.textMuted }]} numberOfLines={2}>
                     {ch.description}
                   </Text>
                 </View>
                 <TouchableOpacity
-                  style={[styles.joinBtn, ch.active && styles.joinBtnActive]}
+                  style={[
+                    styles.joinBtn,
+                    ch.active && { backgroundColor: isDark ? '#064e3b' : '#ecfdf5', borderColor: isDark ? '#059669' : '#a7f3d0', borderWidth: 1 },
+                  ]}
                   onPress={() => toggleChallengeActive(ch.id)}
                   activeOpacity={0.75}
                 >
                   <Ionicons
                     name={ch.active ? 'checkmark' : 'add'}
                     size={15}
-                    color={ch.active ? '#059669' : '#ffffff'}
+                    color={ch.active ? '#10b981' : '#ffffff'}
                   />
-                  <Text style={[styles.joinBtnText, ch.active && styles.joinBtnTextActive]}>
+                  <Text style={[styles.joinBtnText, ch.active && { color: isDark ? '#6ee7b7' : '#059669' }]}>
                     {ch.active ? 'Added' : 'Join'}
                   </Text>
                 </TouchableOpacity>
@@ -347,42 +377,52 @@ export const ChallengesView: React.FC = () => {
         animationType="slide"
         onRequestClose={() => setCustomModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalSheet, { backgroundColor: colors.card }]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Create Custom Heart Habit</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Create Custom Heart Habit</Text>
               <TouchableOpacity onPress={() => setCustomModalOpen(false)}>
-                <Ionicons name="close" size={20} color="#64748b" />
+                <Ionicons name="close" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.inputLabel}>Habit Title</Text>
+            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Habit Title</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
               placeholder="e.g. Evening 20-min walk, No salty snacks"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={colors.textFaint}
               value={customTitle}
               onChangeText={setCustomTitle}
             />
 
-            <Text style={styles.inputLabel}>Goal / Why (Optional)</Text>
+            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Goal / Why (Optional)</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
               placeholder="e.g. Keeps evening blood pressure steady"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={colors.textFaint}
               value={customDesc}
               onChangeText={setCustomDesc}
             />
 
-            <Text style={styles.inputLabel}>Category</Text>
+            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Category</Text>
             <View style={styles.categoryRow}>
               {(['habit', 'diet', 'activity', 'mind'] as const).map((cat) => (
                 <TouchableOpacity
                   key={cat}
-                  style={[styles.catPill, customCat === cat && styles.catPillActive]}
+                  style={[
+                    styles.catPill,
+                    { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                    customCat === cat && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                  ]}
                   onPress={() => setCustomCat(cat)}
                 >
-                  <Text style={[styles.catText, customCat === cat && styles.catTextActive]}>
+                  <Text
+                    style={[
+                      styles.catText,
+                      { color: colors.textMuted },
+                      customCat === cat && { color: isDark ? '#0f172a' : '#ffffff' },
+                    ]}
+                  >
                     {cat.charAt(0).toUpperCase() + cat.slice(1)}
                   </Text>
                 </TouchableOpacity>

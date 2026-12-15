@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { SubscriptionProvider, useSubscription } from './src/context/SubscriptionContext';
 import { HealthProvider, useHealth } from './src/context/HealthContext';
@@ -32,6 +33,7 @@ import { MedicalReportModal } from './src/components/MedicalReportModal';
 import { BluetoothDeviceModal } from './src/components/BluetoothDeviceModal';
 
 function MainApp() {
+  const { colors } = useTheme();
   const { user, isGuest, authLoading } = useAuth();
   const { requirePro } = useSubscription();
   const { bpRecords } = useHealth();
@@ -50,7 +52,8 @@ function MainApp() {
 
   if (authLoading) {
     return (
-      <SafeAreaView style={styles.loadingScreen}>
+      <SafeAreaView style={[styles.loadingScreen, { backgroundColor: colors.bg }]}>
+        <StatusBar style={colors.statusBarStyle} />
         <ActivityIndicator size="large" color="#e11d48" />
       </SafeAreaView>
     );
@@ -58,7 +61,12 @@ function MainApp() {
 
   // Show login / guest welcome screen on first launch until user signs in or chooses offline guest mode
   if (!user && !isGuest) {
-    return <AuthScreen />;
+    return (
+      <>
+        <StatusBar style={colors.statusBarStyle} />
+        <AuthScreen />
+      </>
+    );
   }
 
   const handleOpenAddModal = (tab?: 'bp' | 'hr' | 'sugar' | 'weight' | 'cholesterol' | 'water') => {
@@ -67,8 +75,8 @@ function MainApp() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.headerBg }]} edges={['top', 'left', 'right']}>
+      <StatusBar style={colors.statusBarStyle} />
       
       {/* Top Application Header */}
       <Header
@@ -80,7 +88,7 @@ function MainApp() {
       />
 
       {/* Main Content Area */}
-      <View style={styles.content}>
+      <View style={[styles.content, { backgroundColor: colors.bg }]}>
         {currentTab === 'dashboard' && (
           <ScrollView
             style={styles.scrollView}
@@ -173,13 +181,15 @@ function MainApp() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <SubscriptionProvider>
-          <HealthProvider>
-            <MainApp />
-          </HealthProvider>
-        </SubscriptionProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <SubscriptionProvider>
+            <HealthProvider>
+              <MainApp />
+            </HealthProvider>
+          </SubscriptionProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

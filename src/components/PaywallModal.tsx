@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useSubscription, SubscriptionPackage } from '../context/SubscriptionContext';
+import { useTheme } from '../context/ThemeContext';
 import { LegalDocumentModal } from './LegalDocumentModal';
 
 const PRO_BENEFITS = [
@@ -59,6 +60,7 @@ const PRO_BENEFITS = [
 ];
 
 export const PaywallModal: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const {
     paywallVisible,
     paywallFeature,
@@ -82,14 +84,14 @@ export const PaywallModal: React.FC = () => {
 
   return (
     <Modal visible={paywallVisible} animationType="slide" onRequestClose={closePaywall}>
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.topBar}>
-          <View style={styles.proTag}>
-            <Ionicons name="sparkles" size={14} color="#e11d48" />
-            <Text style={styles.proTagText}>CARDIOVITALS PRO</Text>
+          <View style={[styles.proTag, { backgroundColor: colors.accentSoft }]}>
+            <Ionicons name="sparkles" size={14} color={colors.accent} />
+            <Text style={[styles.proTagText, { color: colors.accent }]}>CARDIOVITALS PRO</Text>
           </View>
-          <TouchableOpacity onPress={closePaywall} style={styles.closeBtn} activeOpacity={0.7}>
-            <Ionicons name="close" size={22} color="#475569" />
+          <TouchableOpacity onPress={closePaywall} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]} activeOpacity={0.7}>
+            <Ionicons name="close" size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -97,23 +99,23 @@ export const PaywallModal: React.FC = () => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.heroTitle}>Take Full Control of Your Heart Health</Text>
-          <Text style={styles.heroSub}>
+          <Text style={[styles.heroTitle, { color: colors.text }]}>Take Full Control of Your Heart Health</Text>
+          <Text style={[styles.heroSub, { color: colors.textMuted }]}>
             {paywallFeature
               ? `Upgrade to Pro to unlock ${paywallFeature} and the complete clinical suite.`
               : 'Unlock doctor-ready PDF reports, medication correlation, Bluetooth cuff sync, and family sharing.'}
           </Text>
 
           {/* Benefits List */}
-          <View style={styles.benefitsCard}>
+          <View style={[styles.benefitsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {PRO_BENEFITS.map((b) => (
               <View key={b.title} style={styles.benefitRow}>
-                <View style={[styles.benefitIcon, { backgroundColor: b.bg }]}>
+                <View style={[styles.benefitIcon, { backgroundColor: isDark ? colors.cardAlt : b.bg }]}>
                   <Ionicons name={b.icon as any} size={18} color={b.color} />
                 </View>
                 <View style={styles.benefitTextCol}>
-                  <Text style={styles.benefitTitle}>{b.title}</Text>
-                  <Text style={styles.benefitDesc}>{b.desc}</Text>
+                  <Text style={[styles.benefitTitle, { color: colors.text }]}>{b.title}</Text>
+                  <Text style={[styles.benefitDesc, { color: colors.textMuted }]}>{b.desc}</Text>
                 </View>
               </View>
             ))}
@@ -126,13 +128,17 @@ export const PaywallModal: React.FC = () => {
               return (
                 <TouchableOpacity
                   key={pkg.identifier}
-                  style={[styles.planCard, isSelected && styles.planCardSelected]}
+                  style={[
+                    styles.planCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    isSelected && { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+                  ]}
                   onPress={() => setSelectedId(pkg.identifier)}
                   activeOpacity={0.8}
                 >
                   <View style={styles.planLeft}>
                     <View style={styles.planTitleRow}>
-                      <Text style={[styles.planTitle, isSelected && styles.planTitleSelected]}>
+                      <Text style={[styles.planTitle, { color: colors.text }, isSelected && { color: colors.accent }]}>
                         {pkg.title}
                       </Text>
                       {pkg.badge && (
@@ -141,9 +147,9 @@ export const PaywallModal: React.FC = () => {
                         </View>
                       )}
                     </View>
-                    <Text style={styles.planSub}>{pkg.subtitle}</Text>
+                    <Text style={[styles.planSub, { color: colors.textMuted }]}>{pkg.subtitle}</Text>
                   </View>
-                  <Text style={[styles.planPrice, isSelected && styles.planPriceSelected]}>
+                  <Text style={[styles.planPrice, { color: colors.text }, isSelected && { color: colors.accent }]}>
                     {pkg.priceString}
                   </Text>
                 </TouchableOpacity>
@@ -152,8 +158,8 @@ export const PaywallModal: React.FC = () => {
           </View>
 
           {!isConfigured && __DEV__ && (
-            <View style={styles.devNotice}>
-              <Text style={styles.devNoticeText}>
+            <View style={[styles.devNotice, { backgroundColor: isDark ? '#451a03' : '#fffbeb', borderColor: isDark ? '#78350f' : '#fde68a' }]}>
+              <Text style={[styles.devNoticeText, { color: isDark ? '#fde68a' : '#92400e' }]}>
                 DEV: Store billing key not active in this local environment.
               </Text>
               <TouchableOpacity
@@ -172,7 +178,7 @@ export const PaywallModal: React.FC = () => {
         </ScrollView>
 
         {/* Bottom CTA */}
-        <View style={styles.footer}>
+        <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
           <TouchableOpacity
             style={[styles.ctaBtn, loading && styles.btnDisabled]}
             onPress={() => purchasePackage(selectedPkg)}
@@ -192,19 +198,19 @@ export const PaywallModal: React.FC = () => {
 
           <View style={styles.footerLinks}>
             <TouchableOpacity onPress={restorePurchases} disabled={loading}>
-              <Text style={styles.restoreText}>Restore Purchases</Text>
+              <Text style={[styles.restoreText, { color: colors.textSecondary }]}>Restore Purchases</Text>
             </TouchableOpacity>
-            <Text style={styles.dotSep}>·</Text>
+            <Text style={[styles.dotSep, { color: colors.textFaint }]}>·</Text>
             <TouchableOpacity onPress={() => setLegalDoc('terms')}>
-              <Text style={styles.legalLink}>Terms of Use</Text>
+              <Text style={[styles.legalLink, { color: colors.textMuted }]}>Terms of Use</Text>
             </TouchableOpacity>
-            <Text style={styles.dotSep}>·</Text>
+            <Text style={[styles.dotSep, { color: colors.textFaint }]}>·</Text>
             <TouchableOpacity onPress={() => setLegalDoc('privacy')}>
-              <Text style={styles.legalLink}>Privacy Policy</Text>
+              <Text style={[styles.legalLink, { color: colors.textMuted }]}>Privacy Policy</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.autoRenewDisclosure}>
+          <Text style={[styles.autoRenewDisclosure, { color: colors.textFaint }]}>
             {selectedPkg.packageType === 'LIFETIME'
               ? 'No account required. One-time purchase charged to your store account upon confirmation.'
               : 'No account required. Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your Store Account Settings.'}

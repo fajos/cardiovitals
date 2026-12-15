@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   publishCaregiverSnapshot,
   revokeCaregiverSnapshot,
@@ -40,6 +41,7 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
   visible,
   onClose,
 }) => {
+  const { colors, isDark } = useTheme();
   const { user, isGuest } = useAuth();
   const {
     bpRecords,
@@ -187,37 +189,37 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
 
   return (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
+      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="people" size={19} color="#059669" />
+              <View style={[styles.iconCircle, { backgroundColor: isDark ? '#052e16' : '#dcfce7' }]}>
+                <Ionicons name="people" size={19} color="#10b981" />
               </View>
               <View>
-                <Text style={styles.headerTitle}>Caregiver & Family Sharing</Text>
-                <Text style={styles.headerSub}>Secure read-only live vitals access</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Caregiver & Family Sharing</Text>
+                <Text style={[styles.headerSub, { color: colors.textMuted }]}>Secure read-only live vitals access</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.tabRow}>
+          <View style={[styles.tabRow, { backgroundColor: colors.pillBg }]}>
             <TouchableOpacity
-              style={[styles.tabBtn, tab === 'share' && styles.tabBtnActive]}
+              style={[styles.tabBtn, tab === 'share' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
               onPress={() => setTab('share')}
             >
-              <Text style={[styles.tabText, tab === 'share' && styles.tabTextActive]}>
+              <Text style={[styles.tabText, { color: colors.textMuted }, tab === 'share' && { color: colors.text }]}>
                 Share My Vitals
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.tabBtn, tab === 'view' && styles.tabBtnActive]}
+              style={[styles.tabBtn, tab === 'view' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
               onPress={() => setTab('view')}
             >
-              <Text style={[styles.tabText, tab === 'view' && styles.tabTextActive]}>
+              <Text style={[styles.tabText, { color: colors.textMuted }, tab === 'view' && { color: colors.text }]}>
                 Monitor a Loved One
               </Text>
             </TouchableOpacity>
@@ -227,17 +229,17 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
             {tab === 'share' ? (
               <>
                 {!user || isGuest ? (
-                  <View style={styles.noticeBox}>
-                    <Ionicons name="lock-closed-outline" size={22} color="#b45309" />
-                    <Text style={styles.noticeText}>
+                  <View style={[styles.noticeBox, { backgroundColor: isDark ? '#451a03' : '#fffbeb', borderColor: isDark ? '#78350f' : '#fde68a' }]}>
+                    <Ionicons name="lock-closed-outline" size={22} color="#f59e0b" />
+                    <Text style={[styles.noticeText, { color: isDark ? '#fde68a' : '#92400e' }]}>
                       Sign in with a cloud account to generate a private Caregiver Code. Guest mode stays 100% offline.
                     </Text>
                   </View>
                 ) : caregiverShareCode ? (
-                  <View style={styles.codeCard}>
-                    <Text style={styles.codeLabel}>ACTIVE CAREGIVER CODE</Text>
-                    <Text style={styles.codeDigits}>{caregiverShareCode}</Text>
-                    <Text style={styles.codeHint}>
+                  <View style={[styles.codeCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.codeLabel, { color: colors.textFaint }]}>ACTIVE CAREGIVER CODE</Text>
+                    <Text style={[styles.codeDigits, { color: colors.text }]}>{caregiverShareCode}</Text>
+                    <Text style={[styles.codeHint, { color: colors.textMuted }]}>
                       Share this 6-character code with a family member or physician so they can view your latest blood pressure & medication adherence.
                     </Text>
 
@@ -252,16 +254,16 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        style={styles.secondaryBtn}
+                        style={[styles.secondaryBtn, { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' }]}
                         onPress={handlePublishOrRefresh}
                         disabled={busy}
                       >
                         {busy ? (
-                          <ActivityIndicator size="small" color="#059669" />
+                          <ActivityIndicator size="small" color="#10b981" />
                         ) : (
                           <>
-                            <Ionicons name="refresh" size={16} color="#059669" />
-                            <Text style={styles.secondaryBtnText}>Update Snapshot</Text>
+                            <Ionicons name="refresh" size={16} color="#10b981" />
+                            <Text style={[styles.secondaryBtnText, { color: isDark ? '#6ee7b7' : '#059669' }]}>Update Snapshot</Text>
                           </>
                         )}
                       </TouchableOpacity>
@@ -272,10 +274,10 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  <View style={styles.codeCard}>
-                    <Ionicons name="shield-checkmark" size={38} color="#059669" />
-                    <Text style={styles.emptyTitle}>Share Peace of Mind with Family</Text>
-                    <Text style={styles.codeHint}>
+                  <View style={[styles.codeCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Ionicons name="shield-checkmark" size={38} color="#10b981" />
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>Share Peace of Mind with Family</Text>
+                    <Text style={[styles.codeHint, { color: colors.textMuted }]}>
                       Generate a private 6-character code to share a read-only view of your latest readings, 7-day average, and medication check-ins. Revoke anytime.
                     </Text>
                     <TouchableOpacity
@@ -296,9 +298,9 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
               <>
                 <View style={styles.lookupRow}>
                   <TextInput
-                    style={styles.codeInput}
+                    style={[styles.codeInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                     placeholder="Enter 6-char code (e.g. A7K9P2)"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={colors.textFaint}
                     value={lookupCode}
                     onChangeText={setLookupCode}
                     autoCapitalize="characters"
@@ -316,47 +318,47 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
                 {lookupError && <Text style={styles.errorText}>{lookupError}</Text>}
 
                 {lovedOneData && (
-                  <View style={styles.lovedCard}>
+                  <View style={[styles.lovedCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                     <View style={styles.lovedHeader}>
-                      <Text style={styles.lovedName}>{lovedOneData.ownerName}</Text>
-                      <Text style={styles.lovedTime}>
+                      <Text style={[styles.lovedName, { color: colors.text }]}>{lovedOneData.ownerName}</Text>
+                      <Text style={[styles.lovedTime, { color: colors.textFaint }]}>
                         Updated {new Date(lovedOneData.updatedAt).toLocaleString()}
                       </Text>
                     </View>
 
                     {lovedOneData.latestBP ? (
-                      <View style={styles.lovedBpBox}>
-                        <Text style={styles.lovedBpVal}>
+                      <View style={[styles.lovedBpBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Text style={[styles.lovedBpVal, { color: colors.text }]}>
                           {lovedOneData.latestBP.systolic}/{lovedOneData.latestBP.diastolic}{' '}
-                          <Text style={styles.lovedUnit}>mmHg</Text>
+                          <Text style={[styles.lovedUnit, { color: colors.textFaint }]}>mmHg</Text>
                         </Text>
-                        <Text style={styles.lovedPulse}>
+                        <Text style={[styles.lovedPulse, { color: colors.textMuted }]}>
                           Pulse: {lovedOneData.latestBP.pulse} BPM ·{' '}
                           {BP_STAGES[lovedOneData.latestBP.stage].label}
                         </Text>
                       </View>
                     ) : (
-                      <Text style={styles.codeHint}>No blood pressure readings shared yet.</Text>
+                      <Text style={[styles.codeHint, { color: colors.textMuted }]}>No blood pressure readings shared yet.</Text>
                     )}
 
                     {lovedOneData.avg7Day && (
-                      <Text style={styles.lovedAvg}>
+                      <Text style={[styles.lovedAvg, { color: colors.textSecondary }]}>
                         7-Day Average: {lovedOneData.avg7Day.systolic}/{lovedOneData.avg7Day.diastolic} mmHg (
                         {lovedOneData.avg7Day.count} logs)
                       </Text>
                     )}
 
                     {lovedOneData.activeMedications.length > 0 && (
-                      <View style={styles.medsSummary}>
-                        <Text style={styles.medsHeader}>TODAY'S MEDICATIONS</Text>
+                      <View style={[styles.medsSummary, { borderTopColor: colors.border }]}>
+                        <Text style={[styles.medsHeader, { color: colors.textFaint }]}>TODAY'S MEDICATIONS</Text>
                         {lovedOneData.activeMedications.map((m, idx) => (
                           <View key={idx} style={styles.medItemRow}>
                             <Ionicons
                               name={m.takenToday ? 'checkmark-circle' : 'time-outline'}
                               size={15}
-                              color={m.takenToday ? '#059669' : '#d97706'}
+                              color={m.takenToday ? '#10b981' : '#f59e0b'}
                             />
-                            <Text style={styles.medItemText}>
+                            <Text style={[styles.medItemText, { color: colors.textSecondary }]}>
                               {m.name} ({m.dosage}) — {m.takenToday ? 'Taken today' : 'Pending'}
                             </Text>
                           </View>

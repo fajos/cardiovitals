@@ -3,12 +3,14 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BloodPressureRecord, BPStage } from '../types';
 import { BP_STAGES } from '../utils/healthCalculations';
+import { useTheme } from '../context/ThemeContext';
 
 interface AnalysisCardProps {
   records: BloodPressureRecord[];
 }
 
 export const AnalysisCard: React.FC<AnalysisCardProps> = ({ records }) => {
+  const { colors, isDark } = useTheme();
   if (records.length === 0) return null;
 
   const stageCounts: Record<BPStage, number> = {
@@ -52,33 +54,43 @@ export const AnalysisCard: React.FC<AnalysisCardProps> = ({ records }) => {
   const stageKeys: BPStage[] = ['hypotension', 'normal', 'elevated', 'stage1', 'stage2', 'crisis'];
 
   return (
-    <View style={styles.cardContainer}>
+    <View style={[styles.cardContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Ionicons name="shield-checkmark" size={18} color="#e11d48" />
-          <Text style={styles.cardTitle}>Stage Distribution & Health Score</Text>
+          <Ionicons name="shield-checkmark" size={18} color={colors.accent} />
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Stage Distribution & Health Score</Text>
         </View>
-        <Text style={styles.headerSub}>{total} logs analyzed</Text>
+        <Text style={[styles.headerSub, { color: colors.textFaint }]}>{total} logs analyzed</Text>
       </View>
 
       {/* Grade Card */}
-      <View style={[styles.gradeCard, { backgroundColor: gradeBg, borderColor: gradeBorder }]}>
+      <View
+        style={[
+          styles.gradeCard,
+          {
+            backgroundColor: isDark ? colors.cardAlt : gradeBg,
+            borderColor: isDark ? colors.border : gradeBorder,
+          },
+        ]}
+      >
         <View style={styles.gradeTextCol}>
-          <Text style={[styles.gradeHeader, { color: gradeText }]}>CARDIOVASCULAR CONTROL SCORE</Text>
-          <Text style={styles.gradeAdvice}>{gradeAdvice}</Text>
+          <Text style={[styles.gradeHeader, { color: isDark ? '#34d399' : gradeText }]}>
+            CARDIOVASCULAR CONTROL SCORE
+          </Text>
+          <Text style={[styles.gradeAdvice, { color: colors.textSecondary }]}>{gradeAdvice}</Text>
         </View>
-        <View style={[styles.gradeCircle, { borderColor: gradeText }]}>
-          <Text style={[styles.gradeLetter, { color: gradeText }]}>{healthGrade}</Text>
+        <View style={[styles.gradeCircle, { borderColor: isDark ? '#34d399' : gradeText }]}>
+          <Text style={[styles.gradeLetter, { color: isDark ? '#34d399' : gradeText }]}>{healthGrade}</Text>
         </View>
       </View>
 
       {/* Stacked Distribution Bar */}
       <View style={styles.barSection}>
         <View style={styles.barHeader}>
-          <Text style={styles.barLabel}>AHA / WHO Classification</Text>
-          <Text style={styles.barPercent}>{inTargetPct}% In-Target</Text>
+          <Text style={[styles.barLabel, { color: colors.textSecondary }]}>AHA / WHO Classification</Text>
+          <Text style={[styles.barPercent, { color: colors.text }]}>{inTargetPct}% In-Target</Text>
         </View>
-        <View style={styles.stackedBar}>
+        <View style={[styles.stackedBar, { backgroundColor: colors.cardAlt }]}>
           {stageKeys.map((stageKey) => {
             const count = stageCounts[stageKey];
             const pct = (count / total) * 100;
@@ -109,19 +121,22 @@ export const AnalysisCard: React.FC<AnalysisCardProps> = ({ records }) => {
               key={stageKey}
               style={[
                 styles.stageBox,
-                { backgroundColor: info.bgColor, borderColor: info.borderColor },
+                {
+                  backgroundColor: isDark ? colors.cardAlt : info.bgColor,
+                  borderColor: isDark ? colors.border : info.borderColor,
+                },
               ]}
             >
               <View style={styles.stageLeft}>
                 <View style={[styles.stageDot, { backgroundColor: info.color }]} />
                 <View>
-                  <Text style={[styles.stageName, { color: info.textColor }]}>{info.label}</Text>
-                  <Text style={styles.stageRange}>{info.rangeText}</Text>
+                  <Text style={[styles.stageName, { color: isDark ? colors.text : info.textColor }]}>{info.label}</Text>
+                  <Text style={[styles.stageRange, { color: colors.textMuted }]}>{info.rangeText}</Text>
                 </View>
               </View>
               <View style={styles.stageRight}>
-                <Text style={styles.stagePct}>{pct}%</Text>
-                <Text style={styles.stageCount}>{count} logs</Text>
+                <Text style={[styles.stagePct, { color: colors.text }]}>{pct}%</Text>
+                <Text style={[styles.stageCount, { color: colors.textFaint }]}>{count} logs</Text>
               </View>
             </View>
           );

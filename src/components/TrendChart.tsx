@@ -4,6 +4,7 @@ import Svg, { Rect, Line, Polyline, Circle, Text as SvgText, G } from 'react-nat
 import { BloodPressureRecord } from '../types';
 import { BP_STAGES } from '../utils/healthCalculations';
 import { useSubscription } from '../context/SubscriptionContext';
+import { useTheme } from '../context/ThemeContext';
 
 interface TrendChartProps {
   records: BloodPressureRecord[];
@@ -11,6 +12,7 @@ interface TrendChartProps {
 
 export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
   const { isPro, requirePro } = useSubscription();
+  const { colors } = useTheme();
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('7d');
   const [selectedRecord, setSelectedRecord] = useState<BloodPressureRecord | null>(null);
 
@@ -33,8 +35,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
 
   if (filtered.length === 0) {
     return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyText}>No blood pressure records found for this period.</Text>
+      <View style={[styles.emptyContainer, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
+        <Text style={[styles.emptyText, { color: colors.textMuted }]}>No blood pressure records found for this period.</Text>
       </View>
     );
   }
@@ -73,20 +75,23 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
   const normalDiaBottom = getY(60);
 
   return (
-    <View style={styles.cardContainer}>
+    <View style={[styles.cardContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.headerRow}>
         <View style={styles.headerTitleCol}>
-          <Text style={styles.cardTitle}>Blood Pressure Trends</Text>
-          <Text style={styles.cardSubtitle}>Systolic & Diastolic variation</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Blood Pressure Trends</Text>
+          <Text style={[styles.cardSubtitle, { color: colors.textMuted }]}>Systolic & Diastolic variation</Text>
         </View>
 
-        <View style={styles.timeRangePills}>
+        <View style={[styles.timeRangePills, { backgroundColor: colors.pillBg }]}>
           {(['7d', '30d', '90d', 'all'] as const).map((range) => {
             const locked = !isPro && range !== '7d';
             return (
               <TouchableOpacity
                 key={range}
-                style={[styles.pill, timeRange === range && styles.pillActive]}
+                style={[
+                  styles.pill,
+                  timeRange === range && [styles.pillActive, { backgroundColor: colors.pillActiveBg }],
+                ]}
                 onPress={() => {
                   if (locked) {
                     requirePro('30D / 90D / All-Time Trends', () => setTimeRange(range));
@@ -96,7 +101,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
                 }}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.pillText, timeRange === range && styles.pillTextActive]}>
+                <Text
+                  style={[
+                    styles.pillText,
+                    { color: timeRange === range ? colors.accent : colors.textMuted },
+                  ]}
+                >
                   {range.toUpperCase()}
                   {locked ? ' ★' : ''}
                 </Text>
@@ -142,7 +152,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
                   y1={y}
                   x2={chartWidth - paddingX}
                   y2={y}
-                  stroke="#e2e8f0"
+                  stroke={colors.chartGrid}
                   strokeWidth="1"
                   strokeDasharray="4, 4"
                 />
@@ -150,7 +160,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
                   x={paddingX - 6}
                   y={y + 3}
                   fontSize="9"
-                  fill="#94a3b8"
+                  fill={colors.textFaint}
                   textAnchor="end"
                   fontWeight="600"
                 >
@@ -192,7 +202,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
                   y1={sysY}
                   x2={x}
                   y2={diaY}
-                  stroke="#cbd5e1"
+                  stroke={colors.border}
                   strokeWidth={isSelected ? '2' : '1'}
                 />
                 <Circle
@@ -200,7 +210,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
                   cy={sysY}
                   r={isSelected ? 6 : 4}
                   fill="#f43f5e"
-                  stroke="#ffffff"
+                  stroke={colors.card}
                   strokeWidth="2"
                 />
                 <Circle
@@ -208,7 +218,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
                   cy={diaY}
                   r={isSelected ? 6 : 4}
                   fill="#3b82f6"
-                  stroke="#ffffff"
+                  stroke={colors.card}
                   strokeWidth="2"
                 />
               </G>
@@ -220,29 +230,29 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
         <View style={styles.legendRow}>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: '#f43f5e' }]} />
-            <Text style={styles.legendText}>Systolic</Text>
+            <Text style={[styles.legendText, { color: colors.textMuted }]}>Systolic</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: '#3b82f6' }]} />
-            <Text style={styles.legendText}>Diastolic</Text>
+            <Text style={[styles.legendText, { color: colors.textMuted }]}>Diastolic</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.legendBox, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]} />
-            <Text style={styles.legendText}>Normal Target Band</Text>
+            <Text style={[styles.legendText, { color: colors.textMuted }]}>Normal Target Band</Text>
           </View>
         </View>
       </View>
 
       {/* Selected Tooltip */}
       {selectedRecord && (
-        <View style={styles.tooltipBox}>
+        <View style={[styles.tooltipBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
           <View style={styles.tooltipLeft}>
             <View style={[styles.tooltipDot, { backgroundColor: BP_STAGES[selectedRecord.stage].color }]} />
             <View>
-              <Text style={styles.tooltipValue}>
+              <Text style={[styles.tooltipValue, { color: colors.text }]}>
                 {selectedRecord.systolic}/{selectedRecord.diastolic} mmHg • {selectedRecord.pulse} BPM
               </Text>
-              <Text style={styles.tooltipTime}>
+              <Text style={[styles.tooltipTime, { color: colors.textMuted }]}>
                 {new Date(selectedRecord.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })} at{' '}
                 {new Date(selectedRecord.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
                 • {selectedRecord.arm} Arm
@@ -269,28 +279,28 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
 
       {/* Summary Statistics */}
       <View style={styles.statsRow}>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>AVERAGE</Text>
-          <Text style={styles.statValue}>
+        <View style={[styles.statBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+          <Text style={[styles.statLabel, { color: colors.textFaint }]}>AVERAGE</Text>
+          <Text style={[styles.statValue, { color: colors.text }]}>
             {avgSys}/{avgDia}
           </Text>
-          <Text style={styles.statSub}>Pulse: {avgPulse} BPM</Text>
+          <Text style={[styles.statSub, { color: colors.textMuted }]}>Pulse: {avgPulse} BPM</Text>
         </View>
 
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>LOWEST</Text>
+        <View style={[styles.statBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+          <Text style={[styles.statLabel, { color: colors.textFaint }]}>LOWEST</Text>
           <Text style={[styles.statValue, { color: '#10b981' }]}>
             {minSys}/{minDia}
           </Text>
-          <Text style={styles.statSub}>Minimum</Text>
+          <Text style={[styles.statSub, { color: colors.textMuted }]}>Minimum</Text>
         </View>
 
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>PEAK</Text>
+        <View style={[styles.statBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+          <Text style={[styles.statLabel, { color: colors.textFaint }]}>PEAK</Text>
           <Text style={[styles.statValue, { color: '#ef4444' }]}>
             {maxSys}/{maxDia}
           </Text>
-          <Text style={styles.statSub}>Maximum</Text>
+          <Text style={[styles.statSub, { color: colors.textMuted }]}>Maximum</Text>
         </View>
       </View>
     </View>

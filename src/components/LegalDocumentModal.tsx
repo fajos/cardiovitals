@@ -9,6 +9,7 @@ import {
   Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 import {
   LEGAL_URLS,
   PRIVACY_POLICY_SECTIONS,
@@ -21,6 +22,7 @@ interface LegalDocumentModalProps {
 }
 
 export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({ type, onClose }) => {
+  const { colors, isDark } = useTheme();
   if (!type) return null;
 
   const isPrivacy = type === 'privacy';
@@ -36,22 +38,22 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({ type, on
 
   return (
     <Modal visible={true} transparent={true} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
+      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
               <Ionicons
                 name={isPrivacy ? 'shield-checkmark' : 'document-text'}
                 size={20}
-                color="#0284c7"
+                color="#38bdf8"
               />
               <View>
-                <Text style={styles.title}>{title}</Text>
-                <Text style={styles.effective}>Effective: {LEGAL_URLS.effectiveDate}</Text>
+                <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+                <Text style={[styles.effective, { color: colors.textMuted }]}>Effective: {LEGAL_URLS.effectiveDate}</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]} activeOpacity={0.7}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -61,24 +63,27 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({ type, on
             showsVerticalScrollIndicator={false}
           >
             {sections.map((sec) => (
-              <View key={sec.heading} style={styles.sectionBlock}>
-                <Text style={styles.sectionHeading}>{sec.heading}</Text>
-                <Text style={styles.sectionBody}>{sec.body}</Text>
+              <View key={sec.heading} style={[styles.sectionBlock, { borderBottomColor: colors.borderSubtle }]}>
+                <Text style={[styles.sectionHeading, { color: colors.text }]}>{sec.heading}</Text>
+                <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>{sec.body}</Text>
               </View>
             ))}
 
             {externalUrl ? (
               <TouchableOpacity
-                style={styles.webLinkBtn}
+                style={[
+                  styles.webLinkBtn,
+                  { backgroundColor: isDark ? '#0c4a6e' : '#f0f9ff', borderColor: isDark ? '#0369a1' : '#bae6fd' },
+                ]}
                 onPress={handleOpenExternal}
                 activeOpacity={0.75}
               >
-                <Ionicons name="open-outline" size={16} color="#0284c7" />
-                <Text style={styles.webLinkText}>Open Full Web Version</Text>
+                <Ionicons name="open-outline" size={16} color={isDark ? '#7dd3fc' : '#0284c7'} />
+                <Text style={[styles.webLinkText, { color: isDark ? '#7dd3fc' : '#0284c7' }]}>Open Full Web Version</Text>
               </TouchableOpacity>
             ) : null}
 
-            <Text style={styles.footerText}>
+            <Text style={[styles.footerText, { color: colors.textFaint }]}>
               CardioVitals Pro · {LEGAL_URLS.developerName} · {LEGAL_URLS.supportEmail}
             </Text>
           </ScrollView>

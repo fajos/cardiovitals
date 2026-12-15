@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { LegalDocumentModal } from './LegalDocumentModal';
 
 interface AuthScreenProps {
@@ -21,6 +22,7 @@ interface AuthScreenProps {
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose }) => {
+  const { colors, isDark } = useTheme();
   const { signIn, signUp, resetPassword, continueAsGuest, authError, clearError, isConfigured } =
     useAuth();
 
@@ -71,7 +73,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -82,8 +84,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
           showsVerticalScrollIndicator={false}
         >
           {isModal && onClose && (
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={onClose} activeOpacity={0.7}>
-              <Ionicons name="close" size={22} color="#64748b" />
+            <TouchableOpacity style={[styles.modalCloseBtn, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={onClose} activeOpacity={0.7}>
+              <Ionicons name="close" size={22} color={colors.textMuted} />
             </TouchableOpacity>
           )}
 
@@ -93,12 +95,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
               <Ionicons name="heart" size={30} color="#ffffff" />
             </View>
             <View style={styles.brandRow}>
-              <Text style={styles.brandTitle}>CardioVitals</Text>
-              <View style={styles.proPill}>
-                <Text style={styles.proText}>PRO</Text>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>CardioVitals</Text>
+              <View style={[styles.proPill, { backgroundColor: colors.accentSoft }]}>
+                <Text style={[styles.proText, { color: colors.accent }]}>PRO</Text>
               </View>
             </View>
-            <Text style={styles.brandSub}>
+            <Text style={[styles.brandSub, { color: colors.textMuted }]}>
               {mode === 'login'
                 ? 'Sign in to sync your vitals securely across devices'
                 : mode === 'signup'
@@ -109,9 +111,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
 
           {/* Firebase Setup Notice (if .env not filled yet) */}
           {!isConfigured && (
-            <View style={styles.setupBanner}>
-              <Ionicons name="cloud-offline-outline" size={18} color="#b45309" />
-              <Text style={styles.setupBannerText}>
+            <View style={[styles.setupBanner, { backgroundColor: isDark ? '#451a03' : '#fffbeb', borderColor: isDark ? '#78350f' : '#fde68a' }]}>
+              <Ionicons name="cloud-offline-outline" size={18} color="#f59e0b" />
+              <Text style={[styles.setupBannerText, { color: isDark ? '#fde68a' : '#92400e' }]}>
                 Firebase keys not yet added to <Text style={styles.mono}>.env</Text>. You can continue offline as a guest now and add Firebase credentials anytime to activate cloud sync.
               </Text>
             </View>
@@ -119,20 +121,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
 
           {/* Mode Tabs (Sign In / Create Account) */}
           {mode !== 'reset' && (
-            <View style={styles.tabSwitch}>
+            <View style={[styles.tabSwitch, { backgroundColor: colors.pillBg }]}>
               <TouchableOpacity
-                style={[styles.tabBtn, mode === 'login' && styles.tabBtnActive]}
+                style={[styles.tabBtn, mode === 'login' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                 onPress={() => switchMode('login')}
               >
-                <Text style={[styles.tabBtnText, mode === 'login' && styles.tabBtnTextActive]}>
+                <Text style={[styles.tabBtnText, { color: colors.textMuted }, mode === 'login' && { color: colors.text }]}>
                   Sign In
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.tabBtn, mode === 'signup' && styles.tabBtnActive]}
+                style={[styles.tabBtn, mode === 'signup' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                 onPress={() => switchMode('signup')}
               >
-                <Text style={[styles.tabBtnText, mode === 'signup' && styles.tabBtnTextActive]}>
+                <Text style={[styles.tabBtnText, { color: colors.textMuted }, mode === 'signup' && { color: colors.text }]}>
                   Create Account
                 </Text>
               </TouchableOpacity>
@@ -140,30 +142,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
           )}
 
           {/* Form Card */}
-          <View style={styles.formCard}>
+          <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {authError && (
-              <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={16} color="#dc2626" />
-                <Text style={styles.errorText}>{authError}</Text>
+              <View style={[styles.errorBox, { backgroundColor: isDark ? '#450a0a' : '#fef2f2', borderColor: isDark ? '#7f1d1d' : '#fecaca' }]}>
+                <Ionicons name="alert-circle" size={16} color="#ef4444" />
+                <Text style={[styles.errorText, { color: isDark ? '#fca5a5' : '#b91c1c' }]}>{authError}</Text>
               </View>
             )}
 
             {infoMessage && (
-              <View style={styles.infoBox}>
+              <View style={[styles.infoBox, { backgroundColor: isDark ? '#052e16' : '#f0fdf4', borderColor: isDark ? '#166534' : '#bbf7d0' }]}>
                 <Ionicons name="checkmark-circle" size={16} color="#16a34a" />
-                <Text style={styles.infoText}>{infoMessage}</Text>
+                <Text style={[styles.infoText, { color: isDark ? '#86efac' : '#15803d' }]}>{infoMessage}</Text>
               </View>
             )}
 
             {mode === 'signup' && (
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Full Name</Text>
-                <View style={styles.inputRow}>
-                  <Ionicons name="person-outline" size={18} color="#94a3b8" />
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Full Name</Text>
+                <View style={[styles.inputRow, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                  <Ionicons name="person-outline" size={18} color={colors.textFaint} />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { color: colors.text }]}
                     placeholder="Enter your full name"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={colors.textFaint}
                     value={name}
                     onChangeText={setName}
                     autoCapitalize="words"
@@ -173,13 +175,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
             )}
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Email Address</Text>
-              <View style={styles.inputRow}>
-                <Ionicons name="mail-outline" size={18} color="#94a3b8" />
+              <Text style={[styles.label, { color: colors.textSecondary }]}>Email Address</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Ionicons name="mail-outline" size={18} color={colors.textFaint} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="you@example.com"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={colors.textFaint}
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -191,13 +193,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
 
             {mode !== 'reset' && (
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Password</Text>
-                <View style={styles.inputRow}>
-                  <Ionicons name="lock-closed-outline" size={18} color="#94a3b8" />
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Password</Text>
+                <View style={[styles.inputRow, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                  <Ionicons name="lock-closed-outline" size={18} color={colors.textFaint} />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { color: colors.text }]}
                     placeholder="At least 6 characters"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={colors.textFaint}
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
@@ -207,7 +209,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
                     <Ionicons
                       name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                       size={18}
-                      color="#94a3b8"
+                      color={colors.textFaint}
                     />
                   </TouchableOpacity>
                 </View>
@@ -247,41 +249,41 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
                 style={styles.backToLoginBtn}
                 onPress={() => switchMode('login')}
               >
-                <Text style={styles.backToLoginText}>Back to Sign In</Text>
+                <Text style={[styles.backToLoginText, { color: colors.textMuted }]}>Back to Sign In</Text>
               </TouchableOpacity>
             )}
           </View>
 
           {/* Divider */}
           <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.dividerLine} />
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.dividerText, { color: colors.textFaint }]}>OR</Text>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
           </View>
 
           {/* Offline Guest Mode Option */}
           <TouchableOpacity
-            style={styles.guestBtn}
+            style={[styles.guestBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={handleGuest}
             activeOpacity={0.8}
           >
-            <Ionicons name="phone-portrait-outline" size={18} color="#334155" />
-            <Text style={styles.guestBtnText}>
+            <Ionicons name="phone-portrait-outline" size={18} color={colors.textSecondary} />
+            <Text style={[styles.guestBtnText, { color: colors.text }]}>
               {isModal ? 'Keep Using Offline Mode' : 'Continue Offline as Guest'}
             </Text>
           </TouchableOpacity>
 
-          <Text style={styles.privacyFoot}>
+          <Text style={[styles.privacyFoot, { color: colors.textFaint }]}>
             Guest mode stays 100% offline on this device — no cloud account or database entry is created, and cloud sync is disabled until you sign in.
           </Text>
 
           <View style={styles.legalLinksRow}>
             <TouchableOpacity onPress={() => setLegalDoc('terms')}>
-              <Text style={styles.legalLinkText}>Terms of Use</Text>
+              <Text style={[styles.legalLinkText, { color: colors.textMuted }]}>Terms of Use</Text>
             </TouchableOpacity>
-            <Text style={styles.legalSep}>·</Text>
+            <Text style={[styles.legalSep, { color: colors.textFaint }]}>·</Text>
             <TouchableOpacity onPress={() => setLegalDoc('privacy')}>
-              <Text style={styles.legalLinkText}>Privacy Policy</Text>
+              <Text style={[styles.legalLinkText, { color: colors.textMuted }]}>Privacy Policy</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

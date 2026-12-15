@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { InsightArticle } from '../types';
 
 export const InsightsView: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const { articles, toggleBookmarkArticle } = useHealth();
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [readingArticle, setReadingArticle] = useState<InsightArticle | null>(null);
@@ -24,7 +26,7 @@ export const InsightsView: React.FC = () => {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
@@ -42,10 +44,20 @@ export const InsightsView: React.FC = () => {
         {categories.map((c) => (
           <TouchableOpacity
             key={c.id}
-            style={[styles.catPill, selectedCat === c.id && styles.catPillActive]}
+            style={[
+              styles.catPill,
+              { backgroundColor: colors.card, borderColor: colors.border },
+              selectedCat === c.id && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+            ]}
             onPress={() => setSelectedCat(c.id)}
           >
-            <Text style={[styles.catText, selectedCat === c.id && styles.catTextActive]}>
+            <Text
+              style={[
+                styles.catText,
+                { color: colors.textMuted },
+                selectedCat === c.id && { color: isDark ? '#0f172a' : '#ffffff' },
+              ]}
+            >
               {c.label}
             </Text>
           </TouchableOpacity>
@@ -57,29 +69,29 @@ export const InsightsView: React.FC = () => {
         {filtered.map((art) => (
           <TouchableOpacity
             key={art.id}
-            style={styles.articleCard}
+            style={[styles.articleCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => setReadingArticle(art)}
             activeOpacity={0.7}
           >
             <View style={styles.artTopRow}>
-              <View style={styles.artCatBadge}>
-                <Text style={styles.artCatText}>{art.category.replace('_', ' ')}</Text>
+              <View style={[styles.artCatBadge, { backgroundColor: isDark ? '#1e3a8a' : '#eff6ff' }]}>
+                <Text style={[styles.artCatText, { color: isDark ? '#93c5fd' : '#2563eb' }]}>{art.category.replace('_', ' ')}</Text>
               </View>
               <View style={styles.readTimeRow}>
-                <Ionicons name="time-outline" size={12} color="#94a3b8" />
-                <Text style={styles.readTimeText}>{art.readTimeMin} min read</Text>
+                <Ionicons name="time-outline" size={12} color={colors.textFaint} />
+                <Text style={[styles.readTimeText, { color: colors.textFaint }]}>{art.readTimeMin} min read</Text>
               </View>
             </View>
 
-            <Text style={styles.artTitle}>{art.title}</Text>
-            <Text style={styles.artSummary} numberOfLines={2}>
+            <Text style={[styles.artTitle, { color: colors.text }]}>{art.title}</Text>
+            <Text style={[styles.artSummary, { color: colors.textMuted }]} numberOfLines={2}>
               {art.summary}
             </Text>
 
             <View style={styles.artBottomRow}>
               <View style={styles.reviewRow}>
                 <Ionicons name="checkmark-done-circle" size={14} color="#10b981" />
-                <Text style={styles.reviewerText}>Dr. Reviewed</Text>
+                <Text style={[styles.reviewerText, { color: colors.textSecondary }]}>Dr. Reviewed</Text>
               </View>
               <TouchableOpacity
                 onPress={() => toggleBookmarkArticle(art.id)}
@@ -88,7 +100,7 @@ export const InsightsView: React.FC = () => {
                 <Ionicons
                   name={art.isBookmarked ? 'bookmark' : 'bookmark-outline'}
                   size={16}
-                  color={art.isBookmarked ? '#e11d48' : '#94a3b8'}
+                  color={art.isBookmarked ? colors.accent : colors.textFaint}
                 />
               </TouchableOpacity>
             </View>
@@ -99,46 +111,46 @@ export const InsightsView: React.FC = () => {
       {/* Reader Modal */}
       {readingArticle && (
         <Modal visible={true} transparent={true} animationType="slide">
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTag}>{readingArticle.category.replace('_', ' ')}</Text>
+          <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+            <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+              <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.modalTag, { color: colors.accent }]}>{readingArticle.category.replace('_', ' ')}</Text>
                 <TouchableOpacity onPress={() => setReadingArticle(null)}>
-                  <Ionicons name="close" size={22} color="#0f172a" />
+                  <Ionicons name="close" size={22} color={colors.text} />
                 </TouchableOpacity>
               </View>
 
               <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent}>
-                <Text style={styles.modalArticleTitle}>{readingArticle.title}</Text>
-                <Text style={styles.modalMeta}>
+                <Text style={[styles.modalArticleTitle, { color: colors.text }]}>{readingArticle.title}</Text>
+                <Text style={[styles.modalMeta, { color: colors.textMuted }]}>
                   By {readingArticle.author} • Reviewed by {readingArticle.reviewedBy}
                 </Text>
 
                 {/* Key takeaways */}
-                <View style={styles.takeawaysBox}>
-                  <Text style={styles.takeawaysHeader}>KEY CLINICAL TAKEAWAYS</Text>
+                <View style={[styles.takeawaysBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                  <Text style={[styles.takeawaysHeader, { color: colors.textFaint }]}>KEY CLINICAL TAKEAWAYS</Text>
                   {readingArticle.keyTakeaways.map((k, idx) => (
                     <View key={idx} style={styles.takeawayItem}>
-                      <Ionicons name="checkmark-circle" size={14} color="#e11d48" />
-                      <Text style={styles.takeawayText}>{k}</Text>
+                      <Ionicons name="checkmark-circle" size={14} color={colors.accent} />
+                      <Text style={[styles.takeawayText, { color: colors.textSecondary }]}>{k}</Text>
                     </View>
                   ))}
                 </View>
 
                 {/* Body paragraphs */}
                 {readingArticle.content.map((p, idx) => (
-                  <Text key={idx} style={styles.bodyParagraph}>
+                  <Text key={idx} style={[styles.bodyParagraph, { color: colors.textSecondary }]}>
                     {p}
                   </Text>
                 ))}
               </ScrollView>
 
-              <View style={styles.modalFooter}>
+              <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
                 <TouchableOpacity
-                  style={styles.closeModalBtn}
+                  style={[styles.closeModalBtn, { backgroundColor: isDark ? '#f8fafc' : '#0f172a' }]}
                   onPress={() => setReadingArticle(null)}
                 >
-                  <Text style={styles.closeModalBtnText}>Close Article</Text>
+                  <Text style={[styles.closeModalBtnText, { color: isDark ? '#0f172a' : '#ffffff' }]}>Close Article</Text>
                 </TouchableOpacity>
               </View>
             </View>

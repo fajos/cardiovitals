@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 
 interface BottomTabBarProps {
   currentTab: string;
@@ -8,6 +9,7 @@ interface BottomTabBarProps {
 }
 
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentTab, onSelectTab }) => {
+  const { colors } = useTheme();
   const tabs = [
     { id: 'dashboard', label: 'Vitals', icon: 'pulse' },
     { id: 'trends', label: 'Trends', icon: 'trending-up' },
@@ -19,7 +21,12 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentTab, onSelect
   ];
 
   return (
-    <View style={styles.tabBarContainer}>
+    <View
+      style={[
+        styles.tabBarContainer,
+        { backgroundColor: colors.tabBarBg, borderTopColor: colors.border },
+      ]}
+    >
       {tabs.map((tab) => {
         const isSelected = currentTab === tab.id;
         return (
@@ -29,17 +36,30 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentTab, onSelect
             onPress={() => onSelectTab(tab.id)}
             activeOpacity={0.7}
           >
-            <View style={[styles.iconWrapper, isSelected && styles.iconWrapperActive]}>
+            <View
+              style={[
+                styles.iconWrapper,
+                isSelected && { backgroundColor: colors.accentSoft },
+              ]}
+            >
               <Ionicons
                 name={(isSelected ? tab.icon : `${tab.icon}-outline`) as any}
                 size={20}
-                color={isSelected ? '#e11d48' : '#94a3b8'}
+                color={isSelected ? colors.accent : colors.textFaint}
               />
             </View>
-            <Text style={[styles.tabLabel, isSelected && styles.tabLabelActive]}>
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: isSelected ? colors.accent : colors.textFaint },
+                isSelected && styles.tabLabelActive,
+              ]}
+            >
               {tab.label}
             </Text>
-            {isSelected && <View style={styles.indicatorDot} />}
+            {isSelected && (
+              <View style={[styles.indicatorDot, { backgroundColor: colors.accent }]} />
+            )}
           </TouchableOpacity>
         );
       })}

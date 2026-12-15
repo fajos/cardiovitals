@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   BLE_BLOOD_PRESSURE_SERVICE,
   BLE_BLOOD_PRESSURE_MEASUREMENT,
@@ -34,6 +35,7 @@ interface DiscoveredDevice {
 }
 
 export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onClose }) => {
+  const { colors, isDark } = useTheme();
   const { addBPRecord, addHRRecord } = useHealth();
 
   const [scanning, setScanning] = useState(false);
@@ -314,45 +316,45 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
 
   return (
     <Modal visible={true} transparent={true} animationType="slide">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="bluetooth" size={20} color="#0284c7" />
+              <View style={[styles.iconCircle, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}>
+                <Ionicons name="bluetooth" size={20} color="#38bdf8" />
               </View>
               <View>
-                <Text style={styles.headerTitle}>Bluetooth Medical Sync</Text>
-                <Text style={styles.headerSub}>BLE Blood Pressure Cuffs & HR Monitors</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Bluetooth Medical Sync</Text>
+                <Text style={[styles.headerSub, { color: colors.textMuted }]}>BLE Blood Pressure Cuffs & HR Monitors</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={handleClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
             {errorMsg && (
-              <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={16} color="#dc2626" />
-                <Text style={styles.errorText}>{errorMsg}</Text>
+              <View style={[styles.errorBanner, { backgroundColor: isDark ? '#450a0a' : '#fef2f2', borderColor: isDark ? '#7f1d1d' : '#fecaca' }]}>
+                <Ionicons name="alert-circle" size={16} color="#ef4444" />
+                <Text style={[styles.errorText, { color: isDark ? '#fca5a5' : '#b91c1c' }]}>{errorMsg}</Text>
               </View>
             )}
 
-            <View style={styles.statusCard}>
-              <Text style={styles.statusText}>{statusMessage}</Text>
+            <View style={[styles.statusCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+              <Text style={[styles.statusText, { color: colors.textSecondary }]}>{statusMessage}</Text>
             </View>
 
             {/* Received Blood Pressure Card */}
             {receivedBp && (
-              <View style={styles.readingCard}>
-                <Text style={styles.readingLabel}>INCOMING BLOOD PRESSURE</Text>
-                <Text style={styles.readingValue}>
-                  {receivedBp.systolic}/{receivedBp.diastolic} <Text style={styles.readingUnit}>mmHg</Text>
+              <View style={[styles.readingCard, { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' }]}>
+                <Text style={[styles.readingLabel, { color: isDark ? '#6ee7b7' : '#047857' }]}>INCOMING BLOOD PRESSURE</Text>
+                <Text style={[styles.readingValue, { color: colors.text }]}>
+                  {receivedBp.systolic}/{receivedBp.diastolic} <Text style={[styles.readingUnit, { color: colors.textMuted }]}>mmHg</Text>
                 </Text>
                 {receivedBp.pulse ? (
-                  <Text style={styles.readingMeta}>Pulse: {receivedBp.pulse} BPM · MAP: {receivedBp.map} mmHg</Text>
+                  <Text style={[styles.readingMeta, { color: colors.textSecondary }]}>Pulse: {receivedBp.pulse} BPM · MAP: {receivedBp.map} mmHg</Text>
                 ) : null}
                 <TouchableOpacity style={styles.saveReadingBtn} onPress={handleSaveBp}>
                   <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
@@ -363,10 +365,10 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
 
             {/* Received Heart Rate Card */}
             {receivedHr !== null && !receivedBp && (
-              <View style={styles.readingCard}>
-                <Text style={styles.readingLabel}>LIVE BLUETOOTH HEART RATE</Text>
-                <Text style={styles.readingValue}>
-                  {receivedHr} <Text style={styles.readingUnit}>BPM</Text>
+              <View style={[styles.readingCard, { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' }]}>
+                <Text style={[styles.readingLabel, { color: isDark ? '#6ee7b7' : '#047857' }]}>LIVE BLUETOOTH HEART RATE</Text>
+                <Text style={[styles.readingValue, { color: colors.text }]}>
+                  {receivedHr} <Text style={[styles.readingUnit, { color: colors.textMuted }]}>BPM</Text>
                 </Text>
                 <TouchableOpacity style={styles.saveReadingBtn} onPress={handleSaveHr}>
                   <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
@@ -397,25 +399,25 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
             {/* Discovered Devices List */}
             {devices.length > 0 && (
               <View style={styles.devicesSection}>
-                <Text style={styles.sectionTitle}>DISCOVERED DEVICES ({devices.length})</Text>
+                <Text style={[styles.sectionTitle, { color: colors.textFaint }]}>DISCOVERED DEVICES ({devices.length})</Text>
                 {devices.map((dev) => (
                   <TouchableOpacity
                     key={dev.id}
-                    style={styles.deviceRow}
+                    style={[styles.deviceRow, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}
                     onPress={() => handleConnect(dev)}
                     disabled={connectingId !== null}
                   >
                     <View style={styles.deviceLeft}>
-                      <Ionicons name="hardware-chip-outline" size={20} color="#0284c7" />
+                      <Ionicons name="hardware-chip-outline" size={20} color="#38bdf8" />
                       <View>
-                        <Text style={styles.deviceName}>{dev.name}</Text>
-                        <Text style={styles.deviceMeta}>
+                        <Text style={[styles.deviceName, { color: colors.text }]}>{dev.name}</Text>
+                        <Text style={[styles.deviceMeta, { color: colors.textMuted }]}>
                           Signal: {dev.rssi !== null ? `${dev.rssi} dBm` : 'Nearby'}
                         </Text>
                       </View>
                     </View>
                     {connectingId === dev.id ? (
-                      <ActivityIndicator size="small" color="#0284c7" />
+                      <ActivityIndicator size="small" color="#38bdf8" />
                     ) : (
                       <Text style={styles.connectText}>Connect</Text>
                     )}
@@ -424,9 +426,9 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
               </View>
             )}
 
-            <View style={styles.compatBox}>
-              <Text style={styles.compatTitle}>Supported Medical Profiles</Text>
-              <Text style={styles.compatDesc}>
+            <View style={[styles.compatBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+              <Text style={[styles.compatTitle, { color: colors.text }]}>Supported Medical Profiles</Text>
+              <Text style={[styles.compatDesc, { color: colors.textMuted }]}>
                 • Standard Bluetooth Blood Pressure Service (0x1810) — Omron, Beurer, A&D, Qardio, Withings{'\n'}
                 • Standard Bluetooth Heart Rate Service (0x180D) — Polar, Garmin, Wahoo, Coospo straps & watches
               </Text>

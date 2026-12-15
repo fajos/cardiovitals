@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { ReminderItem } from '../types';
 import {
   getAlarmPermissionStatus,
@@ -21,6 +22,7 @@ import {
 } from '../utils/alarmScheduler';
 
 export const RemindersView: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const { reminders, toggleReminder, addReminder, deleteReminder } = useHealth();
   const [showAddModal, setShowAddModal] = useState(false);
   const [permStatus, setPermStatus] = useState<'granted' | 'denied' | 'undetermined' | 'web'>('undetermined');
@@ -120,15 +122,15 @@ export const RemindersView: React.FC = () => {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
       {/* Top Header */}
-      <View style={styles.headerBar}>
+      <View style={[styles.headerBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.headerTextCol}>
-          <Text style={styles.headerTitle} numberOfLines={1}>Alarms & Reminders</Text>
-          <Text style={styles.headerSub} numberOfLines={1}>Real device alerts for BP, pills & water</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>Alarms & Reminders</Text>
+          <Text style={[styles.headerSub, { color: colors.textMuted }]} numberOfLines={1}>Real device alerts for BP, pills & water</Text>
         </View>
 
         <TouchableOpacity
@@ -142,14 +144,14 @@ export const RemindersView: React.FC = () => {
       </View>
 
       {/* Notification Permission & Test Bar */}
-      <View style={styles.statusBanner}>
+      <View style={[styles.statusBanner, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.statusLeft}>
           <Ionicons
             name={permStatus === 'granted' ? 'notifications' : 'notifications-off-outline'}
             size={18}
             color={permStatus === 'granted' ? '#16a34a' : '#d97706'}
           />
-          <Text style={styles.statusText}>
+          <Text style={[styles.statusText, { color: colors.textSecondary }]}>
             {permStatus === 'granted'
               ? 'Device notifications enabled'
               : permStatus === 'web'
@@ -160,12 +162,12 @@ export const RemindersView: React.FC = () => {
         {permStatus === 'granted' ? (
           __DEV__ ? (
             <TouchableOpacity
-              style={styles.testAlarmBtn}
+              style={[styles.testAlarmBtn, { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder }]}
               onPress={handleTestAlarm}
               disabled={testingAlarm}
               activeOpacity={0.75}
             >
-              <Text style={styles.testAlarmBtnText}>{testingAlarm ? 'Sending...' : 'Test (5s)'}</Text>
+              <Text style={[styles.testAlarmBtnText, { color: colors.accent }]}>{testingAlarm ? 'Sending...' : 'Test (5s)'}</Text>
             </TouchableOpacity>
           ) : null
         ) : permStatus !== 'web' ? (
@@ -184,19 +186,23 @@ export const RemindersView: React.FC = () => {
         {reminders.map((rem) => (
           <View
             key={rem.id}
-            style={[styles.remCard, !rem.enabled && styles.remCardDisabled]}
+            style={[
+              styles.remCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+              !rem.enabled && styles.remCardDisabled,
+            ]}
           >
             <View style={styles.remLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name={getTypeIcon(rem.type)} size={18} color="#e11d48" />
+              <View style={[styles.iconCircle, { backgroundColor: colors.accentSoft }]}>
+                <Ionicons name={getTypeIcon(rem.type)} size={18} color={colors.accent} />
               </View>
 
               <View style={styles.remDetails}>
-                <Text style={styles.remTime}>{rem.time}</Text>
-                <Text style={styles.remTitle} numberOfLines={2}>
+                <Text style={[styles.remTime, { color: colors.text }]}>{rem.time}</Text>
+                <Text style={[styles.remTitle, { color: colors.textSecondary }]} numberOfLines={2}>
                   {rem.title}
                 </Text>
-                <Text style={styles.remRepeat} numberOfLines={2}>
+                <Text style={[styles.remRepeat, { color: colors.textMuted }]} numberOfLines={2}>
                   {rem.daysOfWeek.length === 7
                     ? 'Every day'
                     : rem.daysOfWeek.map((d) => daysLabel[d]).join(', ')}
@@ -209,14 +215,14 @@ export const RemindersView: React.FC = () => {
               <Switch
                 value={rem.enabled}
                 onValueChange={() => handleToggle(rem)}
-                trackColor={{ false: '#cbd5e1', true: '#fecdd3' }}
+                trackColor={{ false: isDark ? '#334155' : '#cbd5e1', true: isDark ? '#881337' : '#fecdd3' }}
                 thumbColor={rem.enabled ? '#e11d48' : '#94a3b8'}
               />
               <TouchableOpacity
                 onPress={() => deleteReminder(rem.id)}
                 style={styles.trashBtn}
               >
-                <Ionicons name="trash-outline" size={16} color="#94a3b8" />
+                <Ionicons name="trash-outline" size={16} color={colors.textFaint} />
               </TouchableOpacity>
             </View>
           </View>
@@ -226,26 +232,36 @@ export const RemindersView: React.FC = () => {
       {/* Add Modal */}
       {showAddModal && (
         <Modal visible={true} transparent={true} animationType="slide">
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Create Health Alarm</Text>
+          <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+            <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+              <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>Create Health Alarm</Text>
                 <TouchableOpacity onPress={() => setShowAddModal(false)}>
-                  <Ionicons name="close" size={20} color="#64748b" />
+                  <Ionicons name="close" size={20} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.modalBody}>
                 {/* Type pills */}
-                <Text style={styles.inputLabel}>Category:</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Category:</Text>
                 <View style={styles.typeRow}>
                   {(['bp', 'medication', 'water', 'sugar'] as const).map((t) => (
                     <TouchableOpacity
                       key={t}
-                      style={[styles.typePill, type === t && styles.typePillActive]}
+                      style={[
+                        styles.typePill,
+                        { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                        type === t && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                      ]}
                       onPress={() => setType(t)}
                     >
-                      <Text style={[styles.typePillText, type === t && styles.typePillTextActive]}>
+                      <Text
+                        style={[
+                          styles.typePillText,
+                          { color: colors.textMuted },
+                          type === t && { color: isDark ? '#0f172a' : '#ffffff' },
+                        ]}
+                      >
                         {t.toUpperCase()}
                       </Text>
                     </TouchableOpacity>
@@ -253,35 +269,41 @@ export const RemindersView: React.FC = () => {
                 </View>
 
                 {/* Title */}
-                <Text style={styles.inputLabel}>Title / Pill Name:</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Title / Pill Name:</Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                   placeholder="e.g. Morning Blood Pressure Log"
+                  placeholderTextColor={colors.textFaint}
                   value={title}
                   onChangeText={setTitle}
                 />
 
                 {/* Time */}
-                <Text style={styles.inputLabel}>Time (HH:MM):</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Time (HH:MM):</Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                   placeholder="08:00"
+                  placeholderTextColor={colors.textFaint}
                   value={time}
                   onChangeText={setTime}
                 />
 
                 {/* Repeat days */}
-                <Text style={styles.inputLabel}>Repeat Days:</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Repeat Days:</Text>
                 <View style={styles.daysRow}>
                   {daysLabel.map((d, idx) => {
                     const isSelected = daysOfWeek.includes(idx);
                     return (
                       <TouchableOpacity
                         key={d}
-                        style={[styles.dayCircle, isSelected && styles.dayCircleActive]}
+                        style={[
+                          styles.dayCircle,
+                          { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                          isSelected && styles.dayCircleActive,
+                        ]}
                         onPress={() => toggleDay(idx)}
                       >
-                        <Text style={[styles.dayText, isSelected && styles.dayTextActive]}>
+                        <Text style={[styles.dayText, { color: colors.textMuted }, isSelected && styles.dayTextActive]}>
                           {d}
                         </Text>
                       </TouchableOpacity>
@@ -290,16 +312,17 @@ export const RemindersView: React.FC = () => {
                 </View>
 
                 {/* Notes */}
-                <Text style={styles.inputLabel}>Notes (Optional):</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Notes (Optional):</Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                   placeholder="e.g. take with a glass of water"
+                  placeholderTextColor={colors.textFaint}
                   value={notes}
                   onChangeText={setNotes}
                 />
               </View>
 
-              <View style={styles.modalFooter}>
+              <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
                 <TouchableOpacity style={styles.saveBtn} onPress={handleCreate}>
                   <Text style={styles.saveBtnText}>Save Alarm</Text>
                 </TouchableOpacity>

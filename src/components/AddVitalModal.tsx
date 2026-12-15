@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   classifyBloodPressure,
   classifyBloodSugar,
@@ -26,6 +27,7 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
   initialTab = 'bp',
   onClose,
 }) => {
+  const { colors, isDark } = useTheme();
   const {
     addBPRecord,
     addHRRecord,
@@ -138,18 +140,18 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
 
   return (
     <Modal visible={true} transparent={true} animationType="slide">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Log Health Vital</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Log Health Vital</Text>
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* Tab Selector (3x2 grid — all 6 vitals always visible) */}
-          <View style={styles.tabGrid}>
+          <View style={[styles.tabGrid, { backgroundColor: colors.cardAlt, borderBottomColor: colors.border }]}>
             {[
               { id: 'bp', label: 'BP', icon: 'pulse' },
               { id: 'hr', label: 'Heart', icon: 'heart' },
@@ -162,17 +164,21 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
               return (
                 <TouchableOpacity
                   key={tab.id}
-                  style={[styles.tabButton, isSelected && styles.tabButtonActive]}
+                  style={[
+                    styles.tabButton,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    isSelected && styles.tabButtonActive,
+                  ]}
                   onPress={() => setActiveTab(tab.id as typeof activeTab)}
                   activeOpacity={0.75}
                 >
                   <Ionicons
                     name={tab.icon as any}
                     size={14}
-                    color={isSelected ? '#ffffff' : '#64748b'}
+                    color={isSelected ? '#ffffff' : colors.textMuted}
                   />
                   <Text
-                    style={[styles.tabButtonText, isSelected && styles.tabButtonTextActive]}
+                    style={[styles.tabButtonText, { color: colors.textMuted }, isSelected && styles.tabButtonTextActive]}
                     numberOfLines={1}
                   >
                     {tab.label}
@@ -212,81 +218,81 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
 
                 {/* Systolic & Diastolic Steppers */}
                 <View style={styles.stepperRow}>
-                  <View style={styles.stepperBox}>
-                    <Text style={styles.stepperLabel}>Systolic (SYS)</Text>
+                  <View style={[styles.stepperBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.stepperLabel, { color: colors.textSecondary }]}>Systolic (SYS)</Text>
                     <View style={styles.stepperControl}>
                       <TouchableOpacity
-                        style={styles.stepBtn}
+                        style={[styles.stepBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                         onPress={() => setSystolic((prev) => Math.max(60, prev - 1))}
                       >
-                        <Ionicons name="remove" size={18} color="#e11d48" />
+                        <Ionicons name="remove" size={18} color={colors.accent} />
                       </TouchableOpacity>
                       <TextInput
-                        style={styles.stepInput}
+                        style={[styles.stepInput, { color: colors.text }]}
                         value={String(systolic)}
                         keyboardType="numeric"
                         onChangeText={(t) => setSystolic(Number(t) || 0)}
                       />
                       <TouchableOpacity
-                        style={styles.stepBtn}
+                        style={[styles.stepBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                         onPress={() => setSystolic((prev) => Math.min(260, prev + 1))}
                       >
-                        <Ionicons name="add" size={18} color="#e11d48" />
+                        <Ionicons name="add" size={18} color={colors.accent} />
                       </TouchableOpacity>
                     </View>
-                    <Text style={styles.unitSub}>mmHg</Text>
+                    <Text style={[styles.unitSub, { color: colors.textFaint }]}>mmHg</Text>
                   </View>
 
-                  <View style={styles.stepperBox}>
-                    <Text style={styles.stepperLabel}>Diastolic (DIA)</Text>
+                  <View style={[styles.stepperBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.stepperLabel, { color: colors.textSecondary }]}>Diastolic (DIA)</Text>
                     <View style={styles.stepperControl}>
                       <TouchableOpacity
-                        style={styles.stepBtn}
+                        style={[styles.stepBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                         onPress={() => setDiastolic((prev) => Math.max(40, prev - 1))}
                       >
-                        <Ionicons name="remove" size={18} color="#e11d48" />
+                        <Ionicons name="remove" size={18} color={colors.accent} />
                       </TouchableOpacity>
                       <TextInput
-                        style={styles.stepInput}
+                        style={[styles.stepInput, { color: colors.text }]}
                         value={String(diastolic)}
                         keyboardType="numeric"
                         onChangeText={(t) => setDiastolic(Number(t) || 0)}
                       />
                       <TouchableOpacity
-                        style={styles.stepBtn}
+                        style={[styles.stepBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                         onPress={() => setDiastolic((prev) => Math.min(180, prev + 1))}
                       >
-                        <Ionicons name="add" size={18} color="#e11d48" />
+                        <Ionicons name="add" size={18} color={colors.accent} />
                       </TouchableOpacity>
                     </View>
-                    <Text style={styles.unitSub}>mmHg</Text>
+                    <Text style={[styles.unitSub, { color: colors.textFaint }]}>mmHg</Text>
                   </View>
                 </View>
 
                 {/* Pulse Stepper */}
-                <View style={styles.pulseBox}>
+                <View style={[styles.pulseBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                   <View>
-                    <Text style={styles.stepperLabel}>Pulse (Heart Rate)</Text>
-                    <Text style={styles.pulseNorm}>Norm: 60 - 100 BPM</Text>
+                    <Text style={[styles.stepperLabel, { color: colors.textSecondary }]}>Pulse (Heart Rate)</Text>
+                    <Text style={[styles.pulseNorm, { color: colors.textFaint }]}>Norm: 60 - 100 BPM</Text>
                   </View>
                   <View style={styles.stepperControl}>
                     <TouchableOpacity
-                      style={styles.stepBtn}
+                      style={[styles.stepBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                       onPress={() => setPulse((prev) => Math.max(40, prev - 1))}
                     >
-                      <Ionicons name="remove" size={16} color="#e11d48" />
+                      <Ionicons name="remove" size={16} color={colors.accent} />
                     </TouchableOpacity>
                     <TextInput
-                      style={styles.stepInputSmall}
+                      style={[styles.stepInputSmall, { color: colors.text }]}
                       value={String(pulse)}
                       keyboardType="numeric"
                       onChangeText={(t) => setPulse(Number(t) || 0)}
                     />
                     <TouchableOpacity
-                      style={styles.stepBtn}
+                      style={[styles.stepBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                       onPress={() => setPulse((prev) => Math.min(200, prev + 1))}
                     >
-                      <Ionicons name="add" size={16} color="#e11d48" />
+                      <Ionicons name="add" size={16} color={colors.accent} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -294,21 +300,21 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                 {/* Arm & Posture */}
                 <View style={styles.optionsRow}>
                   <View style={styles.optionCol}>
-                    <Text style={styles.optionLabel}>Arm Tested:</Text>
-                    <View style={styles.optionToggleGroup}>
+                    <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Arm Tested:</Text>
+                    <View style={[styles.optionToggleGroup, { backgroundColor: colors.pillBg }]}>
                       <TouchableOpacity
-                        style={[styles.toggleBtn, arm === 'left' && styles.toggleBtnActive]}
+                        style={[styles.toggleBtn, arm === 'left' && [styles.toggleBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                         onPress={() => setArm('left')}
                       >
-                        <Text style={[styles.toggleBtnText, arm === 'left' && styles.toggleBtnTextActive]}>
+                        <Text style={[styles.toggleBtnText, { color: colors.textMuted }, arm === 'left' && { color: colors.text }]}>
                           Left
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={[styles.toggleBtn, arm === 'right' && styles.toggleBtnActive]}
+                        style={[styles.toggleBtn, arm === 'right' && [styles.toggleBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                         onPress={() => setArm('right')}
                       >
-                        <Text style={[styles.toggleBtnText, arm === 'right' && styles.toggleBtnTextActive]}>
+                        <Text style={[styles.toggleBtnText, { color: colors.textMuted }, arm === 'right' && { color: colors.text }]}>
                           Right
                         </Text>
                       </TouchableOpacity>
@@ -316,15 +322,15 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                   </View>
 
                   <View style={styles.optionCol}>
-                    <Text style={styles.optionLabel}>Body Posture:</Text>
-                    <View style={styles.optionToggleGroup}>
+                    <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Body Posture:</Text>
+                    <View style={[styles.optionToggleGroup, { backgroundColor: colors.pillBg }]}>
                       {(['sitting', 'lying', 'standing'] as const).map((pos) => (
                         <TouchableOpacity
                           key={pos}
-                          style={[styles.toggleBtn, position === pos && styles.toggleBtnActive]}
+                          style={[styles.toggleBtn, position === pos && [styles.toggleBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                           onPress={() => setPosition(pos)}
                         >
-                          <Text style={[styles.toggleBtnText, position === pos && styles.toggleBtnTextActive]}>
+                          <Text style={[styles.toggleBtnText, { color: colors.textMuted }, position === pos && { color: colors.text }]}>
                             {pos.charAt(0).toUpperCase() + pos.slice(1, 4)}
                           </Text>
                         </TouchableOpacity>
@@ -335,17 +341,21 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
 
                 {/* Tags */}
                 <View>
-                  <Text style={styles.optionLabel}>Conditions & Tags:</Text>
+                  <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Conditions & Tags:</Text>
                   <View style={styles.tagsContainer}>
                     {availableTags.map((t) => {
                       const isSelected = selectedTags.includes(t);
                       return (
                         <TouchableOpacity
                           key={t}
-                          style={[styles.tagItem, isSelected && styles.tagItemActive]}
+                          style={[
+                            styles.tagItem,
+                            { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                            isSelected && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                          ]}
                           onPress={() => toggleTag(t)}
                         >
-                          <Text style={[styles.tagItemText, isSelected && styles.tagItemTextActive]}>
+                          <Text style={[styles.tagItemText, { color: colors.textMuted }, isSelected && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                             #{t}
                           </Text>
                         </TouchableOpacity>
@@ -356,10 +366,11 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
 
                 {/* Notes */}
                 <View>
-                  <Text style={styles.optionLabel}>Notes (Optional):</Text>
+                  <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Notes (Optional):</Text>
                   <TextInput
-                    style={styles.textInputNotes}
+                    style={[styles.textInputNotes, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                     placeholder="e.g. morning resting reading before coffee"
+                    placeholderTextColor={colors.textFaint}
                     value={bpNotes}
                     onChangeText={setBpNotes}
                   />
@@ -370,27 +381,31 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             {/* HEART RATE FORM */}
             {activeTab === 'hr' && (
               <View style={styles.formSection}>
-                <View style={styles.centerValueCard}>
-                  <Text style={styles.centerLabel}>Heart Rate Pulse</Text>
+                <View style={[styles.centerValueCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                  <Text style={[styles.centerLabel, { color: colors.textSecondary }]}>Heart Rate Pulse</Text>
                   <TextInput
-                    style={styles.centerNumber}
+                    style={[styles.centerNumber, { color: colors.text }]}
                     value={String(hrBpm)}
                     keyboardType="numeric"
                     onChangeText={(t) => setHrBpm(Number(t) || 0)}
                   />
-                  <Text style={styles.centerUnit}>BPM</Text>
+                  <Text style={[styles.centerUnit, { color: colors.textFaint }]}>BPM</Text>
                 </View>
 
                 <View>
-                  <Text style={styles.optionLabel}>Measurement Context:</Text>
+                  <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Measurement Context:</Text>
                   <View style={styles.tagsContainer}>
                     {(['resting', 'morning', 'walking', 'workout', 'general'] as const).map((c) => (
                       <TouchableOpacity
                         key={c}
-                        style={[styles.tagItem, hrContext === c && styles.tagItemActive]}
+                        style={[
+                          styles.tagItem,
+                          { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                          hrContext === c && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                        ]}
                         onPress={() => setHrContext(c)}
                       >
-                        <Text style={[styles.tagItemText, hrContext === c && styles.tagItemTextActive]}>
+                        <Text style={[styles.tagItemText, { color: colors.textMuted }, hrContext === c && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                           {c.charAt(0).toUpperCase() + c.slice(1)}
                         </Text>
                       </TouchableOpacity>
@@ -413,42 +428,42 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                     <Text style={[styles.stageBannerTitle, { color: bsClassification.color }]}>
                       {bsClassification.label}
                     </Text>
-                    <Text style={styles.stageBannerDesc}>
+                    <Text style={[styles.stageBannerDesc, { color: colors.textSecondary }]}>
                       {bsTiming === 'fasting' ? 'Fasting Target: 70-99 mg/dL' : 'Post-Meal Target: <140 mg/dL'}
                     </Text>
                   </View>
-                  <View style={styles.unitToggleRow}>
+                  <View style={[styles.unitToggleRow, { backgroundColor: colors.pillBg }]}>
                     <TouchableOpacity
-                      style={[styles.unitToggleBtn, bsUnit === 'mg/dL' && styles.unitToggleBtnActive]}
+                      style={[styles.unitToggleBtn, bsUnit === 'mg/dL' && [styles.unitToggleBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                       onPress={() => setBsUnit('mg/dL')}
                     >
-                      <Text style={[styles.unitToggleText, bsUnit === 'mg/dL' && styles.unitToggleTextActive]}>
+                      <Text style={[styles.unitToggleText, { color: colors.textMuted }, bsUnit === 'mg/dL' && { color: colors.text }]}>
                         mg/dL
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={[styles.unitToggleBtn, bsUnit === 'mmol/L' && styles.unitToggleBtnActive]}
+                      style={[styles.unitToggleBtn, bsUnit === 'mmol/L' && [styles.unitToggleBtnActive, { backgroundColor: colors.pillActiveBg }]]}
                       onPress={() => setBsUnit('mmol/L')}
                     >
-                      <Text style={[styles.unitToggleText, bsUnit === 'mmol/L' && styles.unitToggleTextActive]}>
+                      <Text style={[styles.unitToggleText, { color: colors.textMuted }, bsUnit === 'mmol/L' && { color: colors.text }]}>
                         mmol/L
                       </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
 
-                <View style={styles.centerValueCard}>
+                <View style={[styles.centerValueCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                   <TextInput
-                    style={styles.centerNumber}
+                    style={[styles.centerNumber, { color: colors.text }]}
                     value={String(bsValue)}
                     keyboardType="numeric"
                     onChangeText={(t) => setBsValue(Number(t) || 0)}
                   />
-                  <Text style={styles.centerUnit}>{bsUnit}</Text>
+                  <Text style={[styles.centerUnit, { color: colors.textFaint }]}>{bsUnit}</Text>
                 </View>
 
                 <View>
-                  <Text style={styles.optionLabel}>Timing & Condition:</Text>
+                  <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Timing & Condition:</Text>
                   <View style={styles.tagsContainer}>
                     {[
                       { id: 'fasting', label: 'Fasting' },
@@ -459,10 +474,14 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                     ].map((t) => (
                       <TouchableOpacity
                         key={t.id}
-                        style={[styles.tagItem, bsTiming === t.id && styles.tagItemActive]}
+                        style={[
+                          styles.tagItem,
+                          { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                          bsTiming === t.id && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                        ]}
                         onPress={() => setBsTiming(t.id as any)}
                       >
-                        <Text style={[styles.tagItemText, bsTiming === t.id && styles.tagItemTextActive]}>
+                        <Text style={[styles.tagItemText, { color: colors.textMuted }, bsTiming === t.id && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                           {t.label}
                         </Text>
                       </TouchableOpacity>
@@ -475,24 +494,24 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             {/* WEIGHT FORM */}
             {activeTab === 'weight' && (
               <View style={styles.formSection}>
-                <View style={styles.centerValueCard}>
-                  <Text style={styles.centerLabel}>Weight</Text>
+                <View style={[styles.centerValueCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                  <Text style={[styles.centerLabel, { color: colors.textSecondary }]}>Weight</Text>
                   <TextInput
-                    style={styles.centerNumber}
+                    style={[styles.centerNumber, { color: colors.text }]}
                     value={String(weightKg)}
                     keyboardType="numeric"
                     onChangeText={(t) => setWeightKg(Number(t) || 0)}
                   />
-                  <Text style={styles.centerUnit}>kg</Text>
+                  <Text style={[styles.centerUnit, { color: colors.textFaint }]}>kg</Text>
                 </View>
 
-                <View style={styles.bmiResultCard}>
+                <View style={[styles.bmiResultCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                   <View>
-                    <Text style={styles.bmiTitle}>Calculated BMI ({userProfile.heightCm} cm)</Text>
-                    <Text style={styles.bmiValue}>
+                    <Text style={[styles.bmiTitle, { color: colors.textMuted }]}>Calculated BMI ({userProfile.heightCm} cm)</Text>
+                    <Text style={[styles.bmiValue, { color: colors.text }]}>
                       {bmiInfo.bmi} ({bmiInfo.label})
                     </Text>
-                    <Text style={styles.bmiSub}>
+                    <Text style={[styles.bmiSub, { color: colors.textFaint }]}>
                       Healthy weight: {bmiInfo.healthyWeightMin} - {bmiInfo.healthyWeightMax} kg
                     </Text>
                   </View>
@@ -507,45 +526,45 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             {activeTab === 'cholesterol' && (
               <View style={styles.formSection}>
                 <View style={styles.cholGrid}>
-                  <View style={styles.cholBox}>
-                    <Text style={styles.cholLabel}>Total (TC)</Text>
+                  <View style={[styles.cholBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.cholLabel, { color: colors.textSecondary }]}>Total (TC)</Text>
                     <TextInput
-                      style={styles.cholInput}
+                      style={[styles.cholInput, { color: colors.text }]}
                       value={String(tc)}
                       keyboardType="numeric"
                       onChangeText={(t) => setTc(Number(t) || 0)}
                     />
-                    <Text style={styles.cholSub}>&lt; 200 mg/dL</Text>
+                    <Text style={[styles.cholSub, { color: colors.textFaint }]}>&lt; 200 mg/dL</Text>
                   </View>
-                  <View style={styles.cholBox}>
-                    <Text style={styles.cholLabel}>HDL (Good)</Text>
+                  <View style={[styles.cholBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.cholLabel, { color: colors.textSecondary }]}>HDL (Good)</Text>
                     <TextInput
-                      style={styles.cholInput}
+                      style={[styles.cholInput, { color: colors.text }]}
                       value={String(hdl)}
                       keyboardType="numeric"
                       onChangeText={(t) => setHdl(Number(t) || 0)}
                     />
                     <Text style={[styles.cholSub, { color: '#10b981' }]}>&ge; 40 mg/dL</Text>
                   </View>
-                  <View style={styles.cholBox}>
-                    <Text style={styles.cholLabel}>LDL (Bad)</Text>
+                  <View style={[styles.cholBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.cholLabel, { color: colors.textSecondary }]}>LDL (Bad)</Text>
                     <TextInput
-                      style={styles.cholInput}
+                      style={[styles.cholInput, { color: colors.text }]}
                       value={String(ldl)}
                       keyboardType="numeric"
                       onChangeText={(t) => setLdl(Number(t) || 0)}
                     />
-                    <Text style={styles.cholSub}>&lt; 100 mg/dL</Text>
+                    <Text style={[styles.cholSub, { color: colors.textFaint }]}>&lt; 100 mg/dL</Text>
                   </View>
-                  <View style={styles.cholBox}>
-                    <Text style={styles.cholLabel}>Triglycerides</Text>
+                  <View style={[styles.cholBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Text style={[styles.cholLabel, { color: colors.textSecondary }]}>Triglycerides</Text>
                     <TextInput
-                      style={styles.cholInput}
+                      style={[styles.cholInput, { color: colors.text }]}
                       value={String(tg)}
                       keyboardType="numeric"
                       onChangeText={(t) => setTg(Number(t) || 0)}
                     />
-                    <Text style={styles.cholSub}>&lt; 150 mg/dL</Text>
+                    <Text style={[styles.cholSub, { color: colors.textFaint }]}>&lt; 150 mg/dL</Text>
                   </View>
                 </View>
               </View>
@@ -554,7 +573,7 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             {/* WATER FORM */}
             {activeTab === 'water' && (
               <View style={styles.formSection}>
-                <Text style={styles.optionLabel}>Select Amount to Log:</Text>
+                <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>Select Amount to Log:</Text>
                 <View style={styles.waterQuickGrid}>
                   {[
                     { ml: 200, label: 'Cup' },
@@ -566,18 +585,22 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                   ].map((w) => (
                     <TouchableOpacity
                       key={w.ml}
-                      style={[styles.waterCard, waterMl === w.ml && styles.waterCardActive]}
+                      style={[
+                        styles.waterCard,
+                        { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                        waterMl === w.ml && styles.waterCardActive,
+                      ]}
                       onPress={() => setWaterMl(w.ml)}
                     >
                       <Ionicons
                         name="water"
                         size={20}
-                        color={waterMl === w.ml ? '#ffffff' : '#0284c7'}
+                        color={waterMl === w.ml ? '#ffffff' : '#38bdf8'}
                       />
-                      <Text style={[styles.waterAmount, waterMl === w.ml && styles.waterAmountActive]}>
+                      <Text style={[styles.waterAmount, { color: colors.text }, waterMl === w.ml && styles.waterAmountActive]}>
                         +{w.ml}ml
                       </Text>
-                      <Text style={[styles.waterSubText, waterMl === w.ml && styles.waterSubTextActive]}>
+                      <Text style={[styles.waterSubText, { color: colors.textMuted }, waterMl === w.ml && styles.waterSubTextActive]}>
                         {w.label}
                       </Text>
                     </TouchableOpacity>
@@ -588,7 +611,7 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
           </ScrollView>
 
           {/* Footer Save Button */}
-          <View style={styles.modalFooter}>
+          <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
             <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.8}>
               <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
               <Text style={styles.saveBtnText}>Save Reading</Text>

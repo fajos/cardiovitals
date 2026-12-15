@@ -18,6 +18,7 @@ import * as Updates from 'expo-updates';
 import { useHealth } from '../context/HealthContext';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../context/SubscriptionContext';
+import { useTheme, ThemeMode } from '../context/ThemeContext';
 import { ProfileEditModal } from './ProfileEditModal';
 import { LegalDocumentModal } from './LegalDocumentModal';
 
@@ -45,6 +46,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   } = useHealth();
   const { user, signOut, deleteAccount, isConfigured } = useAuth();
   const { isPro, openPaywall } = useSubscription();
+  const { mode: themeMode, isDark, colors, setMode: setThemeMode } = useTheme();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalSection, setProfileModalSection] = useState<'personal' | 'targets'>('personal');
@@ -180,82 +182,82 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
       {savedToast && (
-        <View style={styles.toastBanner}>
+        <View style={[styles.toastBanner, { backgroundColor: isDark ? '#052e16' : '#f0fdf4', borderColor: isDark ? '#166534' : '#bbf7d0' }]}>
           <Ionicons name="checkmark-circle" size={17} color="#16a34a" />
-          <Text style={styles.toastText}>Profile updated</Text>
+          <Text style={[styles.toastText, { color: isDark ? '#86efac' : '#15803d' }]}>Profile updated</Text>
         </View>
       )}
 
       {/* Clean Profile Hero Card */}
-      <View style={styles.profileCard}>
+      <View style={[styles.profileCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.profileTopRow}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{initials || 'CV'}</Text>
           </View>
           <View style={styles.profileIdentity}>
-            <Text style={styles.profileName} numberOfLines={1}>
+            <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
               {userProfile.name}
             </Text>
-            <Text style={styles.profileEmail} numberOfLines={1}>
+            <Text style={[styles.profileEmail, { color: colors.textMuted }]} numberOfLines={1}>
               {user ? user.email : 'Offline Guest Mode · Local Only'}
             </Text>
           </View>
           <TouchableOpacity
-            style={styles.editChip}
+            style={[styles.editChip, { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder }]}
             onPress={() => openProfileEditor('personal')}
             activeOpacity={0.75}
           >
-            <Ionicons name="create-outline" size={15} color="#e11d48" />
-            <Text style={styles.editChipText}>Edit</Text>
+            <Ionicons name="create-outline" size={15} color={colors.accent} />
+            <Text style={[styles.editChipText, { color: colors.accent }]}>Edit</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.statsStrip}>
+        <View style={[styles.statsStrip, { backgroundColor: colors.cardAlt }]}>
           <View style={styles.statCell}>
-            <Text style={styles.statValue}>{userProfile.age} yrs</Text>
-            <Text style={styles.statLabel}>Age</Text>
+            <Text style={[styles.statValue, { color: colors.text }]}>{userProfile.age} yrs</Text>
+            <Text style={[styles.statLabel, { color: colors.textFaint }]}>Age</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
           <View style={styles.statCell}>
-            <Text style={styles.statValue}>{userProfile.heightCm} cm</Text>
-            <Text style={styles.statLabel}>Height</Text>
+            <Text style={[styles.statValue, { color: colors.text }]}>{userProfile.heightCm} cm</Text>
+            <Text style={[styles.statLabel, { color: colors.textFaint }]}>Height</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
           <View style={styles.statCell}>
-            <Text style={styles.statValue}>
+            <Text style={[styles.statValue, { color: colors.text }]}>
               {userProfile.targetSystolic}/{userProfile.targetDiastolic}
             </Text>
-            <Text style={styles.statLabel}>BP Goal</Text>
+            <Text style={[styles.statLabel, { color: colors.textFaint }]}>BP Goal</Text>
           </View>
-          <View style={styles.statDivider} />
+          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
           <View style={styles.statCell}>
-            <Text style={styles.statValue}>{userProfile.targetWaterMl} ml</Text>
-            <Text style={styles.statLabel}>Water</Text>
+            <Text style={[styles.statValue, { color: colors.text }]}>{userProfile.targetWaterMl} ml</Text>
+            <Text style={[styles.statLabel, { color: colors.textFaint }]}>Water</Text>
           </View>
         </View>
       </View>
 
       {/* SECTION: CardioVitals Pro & Clinical Tools */}
-      <Text style={styles.sectionHeader}>PRO SUBSCRIPTION & CLINICAL TOOLS</Text>
-      <View style={styles.groupCard}>
+      <Text style={[styles.sectionHeader, { color: colors.textFaint }]}>PRO SUBSCRIPTION & CLINICAL TOOLS</Text>
+      <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => openPaywall()}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#ffe4e6' }]}>
-            <Ionicons name="sparkles" size={18} color="#e11d48" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#3b0d19' : '#ffe4e6' }]}>
+            <Ionicons name="sparkles" size={18} color={colors.accent} />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>
               {isPro ? 'CardioVitals Pro Active' : 'Upgrade to CardioVitals Pro'}
             </Text>
-            <Text style={styles.rowSub}>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
               {isPro
                 ? 'All Pro clinical features unlocked'
                 : 'PDF reports, BLE sync, medication & family tools'}
@@ -268,63 +270,63 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </View>
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity
           style={styles.rowItem}
           onPress={onOpenMedications}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#fff1f2' }]}>
-            <Ionicons name="medkit-outline" size={18} color="#e11d48" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#3b0d19' : '#fff1f2' }]}>
+            <Ionicons name="medkit-outline" size={18} color={colors.accent} />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Medication & BP Correlation</Text>
-            <Text style={styles.rowSub}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Medication & BP Correlation</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
               {medications.length > 0
                 ? `${medications.length} active prescription(s) tracked`
                 : 'Track pills & compare BP response'}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity
           style={styles.rowItem}
           onPress={onOpenCaregiver}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#dcfce7' }]}>
-            <Ionicons name="people-outline" size={18} color="#059669" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#052e16' : '#dcfce7' }]}>
+            <Ionicons name="people-outline" size={18} color="#10b981" />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Caregiver & Family Sharing</Text>
-            <Text style={styles.rowSub}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Caregiver & Family Sharing</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
               {caregiverShareCode
                 ? `Active share code: ${caregiverShareCode}`
                 : 'Share live BP summary with family'}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
       </View>
 
       {/* SECTION: Account & Cloud Sync */}
-      <Text style={styles.sectionHeader}>ACCOUNT & CLOUD SYNC</Text>
-      <View style={styles.groupCard}>
+      <Text style={[styles.sectionHeader, { color: colors.textFaint }]}>ACCOUNT & CLOUD SYNC</Text>
+      <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         {user ? (
           <>
             {isPro ? (
               <>
                 <View style={styles.rowItem}>
-                  <View style={[styles.rowIcon, { backgroundColor: '#e0f2fe' }]}>
-                    <Ionicons name="cloud-done-outline" size={18} color="#0284c7" />
+                  <View style={[styles.rowIcon, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}>
+                    <Ionicons name="cloud-done-outline" size={18} color="#38bdf8" />
                   </View>
                   <View style={styles.rowTextCol}>
-                    <Text style={styles.rowTitle}>Firebase Cloud Sync</Text>
-                    <Text style={styles.rowSub}>
+                    <Text style={[styles.rowTitle, { color: colors.text }]}>Firebase Cloud Sync</Text>
+                    <Text style={[styles.rowSub, { color: colors.textMuted }]}>
                       {syncStatus === 'syncing'
                         ? 'Syncing now...'
                         : syncStatus === 'synced'
@@ -357,16 +359,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </View>
                 </View>
 
-                <View style={styles.rowSeparator} />
+                <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
                 <TouchableOpacity style={styles.rowItem} onPress={syncNow} activeOpacity={0.7}>
-                  <View style={[styles.rowIcon, { backgroundColor: '#f1f5f9' }]}>
-                    <Ionicons name="sync-outline" size={18} color="#334155" />
+                  <View style={[styles.rowIcon, { backgroundColor: colors.cardAlt }]}>
+                    <Ionicons name="sync-outline" size={18} color={colors.textSecondary} />
                   </View>
                   <View style={styles.rowTextCol}>
-                    <Text style={styles.rowTitle}>Sync Now</Text>
+                    <Text style={[styles.rowTitle, { color: colors.text }]}>Sync Now</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+                  <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
                 </TouchableOpacity>
               </>
             ) : (
@@ -375,12 +377,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onPress={() => openPaywall('Encrypted Cloud Sync')}
                 activeOpacity={0.7}
               >
-                <View style={[styles.rowIcon, { backgroundColor: '#fef3c7' }]}>
-                  <Ionicons name="cloud-offline-outline" size={18} color="#d97706" />
+                <View style={[styles.rowIcon, { backgroundColor: isDark ? '#451a03' : '#fef3c7' }]}>
+                  <Ionicons name="cloud-offline-outline" size={18} color="#f59e0b" />
                 </View>
                 <View style={styles.rowTextCol}>
-                  <Text style={styles.rowTitle}>Cloud Sync Locked (Pro)</Text>
-                  <Text style={styles.rowSub}>
+                  <Text style={[styles.rowTitle, { color: colors.text }]}>Cloud Sync Locked (Pro)</Text>
+                  <Text style={[styles.rowSub, { color: colors.textMuted }]}>
                     Data stays local on free plans · Upgrade to Pro to enable cloud sync
                   </Text>
                 </View>
@@ -390,19 +392,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </TouchableOpacity>
             )}
 
-            <View style={styles.rowSeparator} />
+            <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
             <TouchableOpacity style={styles.rowItem} onPress={handleSignOut} activeOpacity={0.7}>
-              <View style={[styles.rowIcon, { backgroundColor: '#f1f5f9' }]}>
-                <Ionicons name="log-out-outline" size={18} color="#475569" />
+              <View style={[styles.rowIcon, { backgroundColor: colors.cardAlt }]}>
+                <Ionicons name="log-out-outline" size={18} color={colors.textSecondary} />
               </View>
               <View style={styles.rowTextCol}>
-                <Text style={styles.rowTitle}>Sign Out</Text>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>Sign Out</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+              <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
             </TouchableOpacity>
 
-            <View style={styles.rowSeparator} />
+            <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
             <TouchableOpacity
               style={styles.rowItem}
@@ -413,14 +415,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               }}
               activeOpacity={0.7}
             >
-              <View style={[styles.rowIcon, { backgroundColor: '#fef2f2' }]}>
-                <Ionicons name="person-remove-outline" size={18} color="#dc2626" />
+              <View style={[styles.rowIcon, { backgroundColor: isDark ? '#450a0a' : '#fef2f2' }]}>
+                <Ionicons name="person-remove-outline" size={18} color="#ef4444" />
               </View>
               <View style={styles.rowTextCol}>
                 <Text style={[styles.rowTitle, styles.destructiveText]}>Delete Account</Text>
-                <Text style={styles.rowSub}>Permanently erase cloud records & login</Text>
+                <Text style={[styles.rowSub, { color: colors.textMuted }]}>Permanently erase cloud records & login</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+              <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
             </TouchableOpacity>
           </>
         ) : (
@@ -430,14 +432,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             disabled={!onOpenAuthModal}
             activeOpacity={0.7}
           >
-            <View style={[styles.rowIcon, { backgroundColor: '#e0f2fe' }]}>
-              <Ionicons name="cloud-offline-outline" size={18} color="#0284c7" />
+            <View style={[styles.rowIcon, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}>
+              <Ionicons name="cloud-offline-outline" size={18} color="#38bdf8" />
             </View>
             <View style={styles.rowTextCol}>
-              <Text style={styles.rowTitle}>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>
                 {isPro ? 'Sign In to Activate Cloud Sync' : 'Sign In / Create Account'}
               </Text>
-              <Text style={styles.rowSub}>
+              <Text style={[styles.rowSub, { color: colors.textMuted }]}>
                 {isPro
                   ? 'Pro active in Guest Mode · Sign in or create an account to enable cloud sync'
                   : isConfigured
@@ -445,62 +447,106 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : 'Add Firebase keys to .env to activate cloud backup'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* SECTION: Health Profile & Targets */}
-      <Text style={styles.sectionHeader}>HEALTH PREFERENCES</Text>
-      <View style={styles.groupCard}>
+      {/* SECTION: Appearance & Health Preferences */}
+      <Text style={[styles.sectionHeader, { color: colors.textFaint }]}>APPEARANCE & HEALTH PREFERENCES</Text>
+      <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={styles.rowItem}>
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#1e1b4b' : '#eef2ff' }]}>
+            <Ionicons name={isDark ? 'moon' : 'sunny-outline'} size={18} color={isDark ? '#818cf8' : '#4f46e5'} />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>App Theme</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
+              {themeMode === 'system'
+                ? `Matches device (${isDark ? 'Dark' : 'Light'})`
+                : themeMode === 'dark'
+                ? 'Dark mode always on'
+                : 'Light mode always on'}
+            </Text>
+          </View>
+          <View style={[styles.themeSwitcher, { backgroundColor: colors.pillBg }]}>
+            {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => {
+              const active = themeMode === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  style={[
+                    styles.themeOpt,
+                    active && [styles.themeOptActive, { backgroundColor: colors.pillActiveBg }],
+                  ]}
+                  onPress={() => setThemeMode(m)}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      styles.themeOptText,
+                      { color: colors.textMuted },
+                      active && { color: colors.text, fontWeight: '800' },
+                    ]}
+                  >
+                    {m === 'system' ? 'Auto' : m === 'light' ? 'Light' : 'Dark'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
+
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => openProfileEditor('targets')}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#ecfdf5' }]}>
-            <Ionicons name="speedometer-outline" size={18} color="#059669" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#052e16' : '#ecfdf5' }]}>
+            <Ionicons name="speedometer-outline" size={18} color="#10b981" />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Clinical Targets & Units</Text>
-            <Text style={styles.rowSub}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Clinical Targets & Units</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
               {userProfile.units.glucose} · {userProfile.units.weight} · {userProfile.targetSteps.toLocaleString()} steps/day
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
       </View>
 
       {/* SECTION: Data & Storage */}
-      <Text style={styles.sectionHeader}>DATA & PRIVACY</Text>
-      <View style={styles.groupCard}>
+      <Text style={[styles.sectionHeader, { color: colors.textFaint }]}>DATA & PRIVACY</Text>
+      <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <TouchableOpacity style={styles.rowItem} onPress={handleExportBackup} activeOpacity={0.7}>
-          <View style={[styles.rowIcon, { backgroundColor: '#eff6ff' }]}>
-            <Ionicons name="share-outline" size={18} color="#2563eb" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#1e3a8a' : '#eff6ff' }]}>
+            <Ionicons name="share-outline" size={18} color={isDark ? '#60a5fa' : '#2563eb'} />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Export JSON Backup</Text>
-            <Text style={styles.rowSub}>Save a copy of all vitals and journal logs</Text>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Export JSON Backup</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>Save a copy of all vitals and journal logs</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity style={styles.rowItem} onPress={handleResetData} activeOpacity={0.7}>
-          <View style={[styles.rowIcon, { backgroundColor: '#fef2f2' }]}>
-            <Ionicons name="trash-outline" size={18} color="#dc2626" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#450a0a' : '#fef2f2' }]}>
+            <Ionicons name="trash-outline" size={18} color="#ef4444" />
           </View>
           <View style={styles.rowTextCol}>
             <Text style={[styles.rowTitle, styles.destructiveText]}>Clear Local Health Data</Text>
-            <Text style={styles.rowSub}>Wipe all records on this device and start fresh</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>Wipe all records on this device and start fresh</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
         {__DEV__ && (
           <>
-            <View style={styles.rowSeparator} />
+            <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
             <TouchableOpacity
               style={styles.rowItem}
               onPress={() => {
@@ -512,112 +558,112 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               }}
               activeOpacity={0.7}
             >
-              <View style={[styles.rowIcon, { backgroundColor: '#fef3c7' }]}>
-                <Ionicons name="camera-outline" size={18} color="#d97706" />
+              <View style={[styles.rowIcon, { backgroundColor: isDark ? '#451a03' : '#fef3c7' }]}>
+                <Ionicons name="camera-outline" size={18} color="#f59e0b" />
               </View>
               <View style={styles.rowTextCol}>
-                <Text style={styles.rowTitle}>DEV: Load Screenshot Demo Data</Text>
-                <Text style={styles.rowSub}>Populate 30 days of realistic vitals for store screenshots</Text>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>DEV: Load Screenshot Demo Data</Text>
+                <Text style={[styles.rowSub, { color: colors.textMuted }]}>Populate 30 days of realistic vitals for store screenshots</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+              <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
             </TouchableOpacity>
           </>
         )}
       </View>
 
       {/* SECTION: App & Clinical Legal */}
-      <Text style={styles.sectionHeader}>ABOUT & CLINICAL LEGAL</Text>
-      <View style={styles.groupCard}>
+      <Text style={[styles.sectionHeader, { color: colors.textFaint }]}>ABOUT & CLINICAL LEGAL</Text>
+      <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <TouchableOpacity
           style={styles.rowItem}
           onPress={handleCheckForUpdates}
           disabled={checkingUpdate}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#f0f9ff' }]}>
-            <Ionicons name="download-outline" size={18} color="#0284c7" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#0c4a6e' : '#f0f9ff' }]}>
+            <Ionicons name="download-outline" size={18} color="#38bdf8" />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>
               {checkingUpdate ? 'Checking for Updates...' : 'Check for App Updates'}
             </Text>
-            <Text style={styles.rowSub}>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
               Channel: {Updates.channel || 'local-dev'} · Runtime {Updates.runtimeVersion || '1.0.0'}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => setStandardsModalOpen(true)}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#eef2ff' }]}>
-            <Ionicons name="shield-checkmark-outline" size={18} color="#4f46e5" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#1e1b4b' : '#eef2ff' }]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={isDark ? '#818cf8' : '#4f46e5'} />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Clinical Reference Standards</Text>
-            <Text style={styles.rowSub}>AHA/ACC 2017 BP · ADA Glucose · WHO BMI</Text>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Clinical Reference Standards</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>AHA/ACC 2017 BP · ADA Glucose · WHO BMI</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => setDisclaimerModalOpen(true)}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#fefce8' }]}>
-            <Ionicons name="alert-circle-outline" size={18} color="#b45309" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#451a03' : '#fefce8' }]}>
+            <Ionicons name="alert-circle-outline" size={18} color="#f59e0b" />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Medical & Legal Disclaimer</Text>
-            <Text style={styles.rowSub}>Sensors, BLE cuffs, reminders & emergency notice</Text>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Medical & Legal Disclaimer</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>Sensors, BLE cuffs, reminders & emergency notice</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => setLegalDoc('privacy')}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#f0f9ff' }]}>
-            <Ionicons name="lock-closed-outline" size={18} color="#0284c7" />
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#0c4a6e' : '#f0f9ff' }]}>
+            <Ionicons name="lock-closed-outline" size={18} color="#38bdf8" />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Privacy Policy</Text>
-            <Text style={styles.rowSub}>Offline privacy, Firebase sync & sensor handling</Text>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Privacy Policy</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>Offline privacy, Firebase sync & sensor handling</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
 
-        <View style={styles.rowSeparator} />
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
 
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => setLegalDoc('terms')}
           activeOpacity={0.7}
         >
-          <View style={[styles.rowIcon, { backgroundColor: '#f8fafc' }]}>
-            <Ionicons name="document-text-outline" size={18} color="#475569" />
+          <View style={[styles.rowIcon, { backgroundColor: colors.cardAlt }]}>
+            <Ionicons name="document-text-outline" size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Terms of Use (EULA)</Text>
-            <Text style={styles.rowSub}>Subscription billing, trials & usage terms</Text>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Terms of Use (EULA)</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>Subscription billing, trials & usage terms</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.footerVersion}>
+      <Text style={[styles.footerVersion, { color: colors.textFaint }]}>
         CardioVitals Pro · v1.0.0 ({Updates.channel || 'dev'}) · Fajostech / Femi Adeyemi
       </Text>
 
@@ -641,35 +687,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           if (!deletingAccount) setDeleteModalOpen(false);
         }}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.infoSheet}>
-            <View style={styles.sheetHeader}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.infoSheet, { backgroundColor: colors.card }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.border }]}>
               <View style={styles.sheetTitleRow}>
-                <Ionicons name="warning" size={20} color="#dc2626" />
-                <Text style={styles.sheetTitle}>Delete Account Permanently</Text>
+                <Ionicons name="warning" size={20} color="#ef4444" />
+                <Text style={[styles.sheetTitle, { color: colors.text }]}>Delete Account Permanently</Text>
               </View>
               <TouchableOpacity
                 onPress={() => !deletingAccount && setDeleteModalOpen(false)}
-                style={styles.sheetCloseBtn}
+                style={[styles.sheetCloseBtn, { backgroundColor: colors.cardAlt }]}
               >
-                <Ionicons name="close" size={20} color="#64748b" />
+                <Ionicons name="close" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <View style={styles.sheetBody}>
-              <View style={styles.emergencyBox}>
-                <Text style={styles.emergencyTitle}>This action cannot be undone</Text>
-                <Text style={styles.emergencyText}>
+              <View style={[styles.emergencyBox, { backgroundColor: isDark ? '#450a0a' : '#fef2f2', borderColor: isDark ? '#7f1d1d' : '#fecaca' }]}>
+                <Text style={[styles.emergencyTitle, { color: isDark ? '#fca5a5' : '#b91c1c' }]}>This action cannot be undone</Text>
+                <Text style={[styles.emergencyText, { color: isDark ? '#fecaca' : '#991b1b' }]}>
                   Deleting your account permanently removes your authentication login, all synced cloud vitals, medications, and active Caregiver Share Codes from our database, and clears local device data. Active store subscriptions must still be canceled in your Store Account Settings.
                 </Text>
               </View>
 
               {deleteError && <Text style={styles.deleteErrText}>{deleteError}</Text>}
 
-              <Text style={styles.deleteInputLabel}>Password (required for security confirmation)</Text>
+              <Text style={[styles.deleteInputLabel, { color: colors.textSecondary }]}>Password (required for security confirmation)</Text>
               <TextInput
-                style={styles.deleteInput}
+                style={[styles.deleteInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                 placeholder="Enter your account password"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={colors.textFaint}
                 secureTextEntry
                 value={deletePassword}
                 onChangeText={setDeletePassword}
@@ -700,33 +746,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         animationType="slide"
         onRequestClose={() => setStandardsModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.infoSheet}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Clinical Reference Standards</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.infoSheet, { backgroundColor: colors.card }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>Clinical Reference Standards</Text>
               <TouchableOpacity
                 onPress={() => setStandardsModalOpen(false)}
-                style={styles.sheetCloseBtn}
+                style={[styles.sheetCloseBtn, { backgroundColor: colors.cardAlt }]}
               >
-                <Ionicons name="close" size={20} color="#64748b" />
+                <Ionicons name="close" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>AHA / ACC 2017 Blood Pressure Guidelines</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>AHA / ACC 2017 Blood Pressure Guidelines</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   Normal (&lt;120 and &lt;80 mmHg), Elevated (120–129 and &lt;80 mmHg), Stage 1 Hypertension (130–139 or 80–89 mmHg), Stage 2 Hypertension (≥140 or ≥90 mmHg), and Hypertensive Crisis (&gt;180 and/or &gt;120 mmHg).
                 </Text>
               </View>
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>ADA 2024 Glycemic Thresholds</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>ADA 2024 Glycemic Thresholds</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   Fasting glucose: Normal (&lt;100 mg/dL), Prediabetes (100–125 mg/dL), Diabetes (≥126 mg/dL). Postprandial (2h): Normal (&lt;140 mg/dL), Prediabetes (140–199 mg/dL), Diabetes (≥200 mg/dL).
                 </Text>
               </View>
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>WHO Adult BMI Classification</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>WHO Adult BMI Classification</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   Underweight (&lt;18.5), Normal weight (18.5–24.9), Overweight (25.0–29.9), Obesity Class I (30.0–34.9), Class II (35.0–39.9), Class III (≥40.0).
                 </Text>
               </View>
@@ -742,59 +788,59 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         animationType="slide"
         onRequestClose={() => setDisclaimerModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.infoSheet}>
-            <View style={styles.sheetHeader}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.infoSheet, { backgroundColor: colors.card }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.border }]}>
               <View style={styles.sheetTitleRow}>
-                <Ionicons name="alert-circle" size={20} color="#b45309" />
-                <Text style={styles.sheetTitle}>Medical & Legal Disclaimer</Text>
+                <Ionicons name="alert-circle" size={20} color="#f59e0b" />
+                <Text style={[styles.sheetTitle, { color: colors.text }]}>Medical & Legal Disclaimer</Text>
               </View>
               <TouchableOpacity
                 onPress={() => setDisclaimerModalOpen(false)}
-                style={styles.sheetCloseBtn}
+                style={[styles.sheetCloseBtn, { backgroundColor: colors.cardAlt }]}
               >
-                <Ionicons name="close" size={20} color="#64748b" />
+                <Ionicons name="close" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
-              <View style={styles.emergencyBox}>
-                <Text style={styles.emergencyTitle}>Emergency Notice</Text>
-                <Text style={styles.emergencyText}>
+              <View style={[styles.emergencyBox, { backgroundColor: isDark ? '#450a0a' : '#fef2f2', borderColor: isDark ? '#7f1d1d' : '#fecaca' }]}>
+                <Text style={[styles.emergencyTitle, { color: isDark ? '#fca5a5' : '#b91c1c' }]}>Emergency Notice</Text>
+                <Text style={[styles.emergencyText, { color: isDark ? '#fecaca' : '#991b1b' }]}>
                   If your blood pressure exceeds 180/120 mmHg or you experience chest pain, shortness of breath, numbness, vision changes, or difficulty speaking, call local emergency services immediately.
                 </Text>
               </View>
 
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>1. Informational & Journaling Use Only</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>1. Informational & Journaling Use Only</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   CardioVitals Pro is a personal health tracking and wellness application. It is NOT a certified medical device and does not provide medical advice, diagnosis, or treatment. Always consult a qualified physician before changing medications or treatment plans.
                 </Text>
               </View>
 
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>2. Blood Pressure & Bluetooth (BLE) Monitors</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>2. Blood Pressure & Bluetooth (BLE) Monitors</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   This app cannot measure blood pressure using a smartphone camera or screen. Blood pressure values must be recorded from a clinically validated upper-arm sphygmomanometer—either entered manually or synced via a compatible Bluetooth (BLE) cuff. Measurement accuracy depends on the external hardware and proper cuff positioning.
                 </Text>
               </View>
 
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>3. Optical Camera PPG Heart Rate Sensor</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>3. Optical Camera PPG Heart Rate Sensor</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   The rear-camera and LED flash optical pulse detector (PPG) estimates heart rate for general wellness and informational tracking only. Accuracy can be affected by fingertip pressure, hand movement, ambient light, cold extremities, or irregular rhythms, and must not replace a clinical ECG or medical pulse oximeter.
                 </Text>
               </View>
 
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>4. Medication & Measurement Alarms</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>4. Medication & Measurement Alarms</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   Scheduled reminders use local device notifications and depend on your device battery, notification permissions, and Do-Not-Disturb settings. Do not rely exclusively on mobile notifications for life-critical medication schedules.
                 </Text>
               </View>
 
-              <View style={styles.refBlock}>
-                <Text style={styles.refTitle}>5. Privacy, Offline Guest Mode & Cloud Sync</Text>
-                <Text style={styles.refText}>
+              <View style={[styles.refBlock, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.refTitle, { color: colors.text }]}>5. Privacy, Offline Guest Mode & Cloud Sync</Text>
+                <Text style={[styles.refText, { color: colors.textSecondary }]}>
                   In Offline Guest Mode, all health records remain strictly on your device—no cloud account or database record is created. When you choose to sign in with an account, your vitals are synced privately to Firebase Cloud Firestore protected by per-user access rules.
                 </Text>
               </View>
@@ -807,6 +853,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 };
 
 const styles = StyleSheet.create({
+  themeSwitcher: {
+    flexDirection: 'row',
+    borderRadius: 10,
+    padding: 3,
+    gap: 2,
+  },
+  themeOpt: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  themeOptActive: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  themeOptText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8fafc',

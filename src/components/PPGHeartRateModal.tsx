@@ -21,6 +21,7 @@ import {
 } from '../../modules/ppg-sensor/src';
 import { PpgSignalProcessor, SignalQuality } from '../utils/ppgSignalProcessor';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { classifyHeartRate } from '../utils/healthCalculations';
 
 interface PPGHeartRateModalProps {
@@ -29,6 +30,7 @@ interface PPGHeartRateModalProps {
 }
 
 export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, onSaved }) => {
+  const { colors, isDark } = useTheme();
   const { addHRRecord, userProfile } = useHealth();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -347,28 +349,32 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
   return (
     <Modal visible={true} transparent={true} animationType="fade">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="pulse" size={18} color="#e11d48" />
+              <View style={[styles.iconCircle, { backgroundColor: colors.accentSoft }]}>
+                <Ionicons name="pulse" size={18} color={colors.accent} />
               </View>
               <View>
-                <Text style={styles.headerTitle}>Optical PPG Pulse Sensor</Text>
-                <Text style={styles.headerSub}>Real-time capillary optical blood flow</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Optical PPG Pulse Sensor</Text>
+                <Text style={[styles.headerSub, { color: colors.textMuted }]}>Real-time capillary optical blood flow</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={handleClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* Mode Switcher */}
-          <View style={styles.modeRow}>
+          <View style={[styles.modeRow, { backgroundColor: colors.cardAlt, borderBottomColor: colors.border }]}>
             <TouchableOpacity
-              style={[styles.modeBtn, mode === 'camera_ppg' && styles.modeBtnActive]}
+              style={[
+                styles.modeBtn,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                mode === 'camera_ppg' && { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder },
+              ]}
               onPress={async () => {
                 await stopAllSensors();
                 setMode('camera_ppg');
@@ -380,14 +386,18 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
                 processorRef.current.reset();
               }}
             >
-              <Ionicons name="camera" size={14} color={mode === 'camera_ppg' ? '#e11d48' : '#64748b'} />
-              <Text style={[styles.modeBtnText, mode === 'camera_ppg' && styles.modeBtnTextActive]}>
+              <Ionicons name="camera" size={14} color={mode === 'camera_ppg' ? colors.accent : colors.textMuted} />
+              <Text style={[styles.modeBtnText, { color: colors.textMuted }, mode === 'camera_ppg' && { color: colors.accent }]}>
                 Camera & Flash PPG
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.modeBtn, mode === 'tap_counter' && styles.modeBtnActive]}
+              style={[
+                styles.modeBtn,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                mode === 'tap_counter' && { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder },
+              ]}
               onPress={async () => {
                 await stopAllSensors();
                 setMode('tap_counter');
@@ -397,8 +407,8 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
                 setSensorError(null);
               }}
             >
-              <Ionicons name="hand-left" size={14} color={mode === 'tap_counter' ? '#e11d48' : '#64748b'} />
-              <Text style={[styles.modeBtnText, mode === 'tap_counter' && styles.modeBtnTextActive]}>
+              <Ionicons name="hand-left" size={14} color={mode === 'tap_counter' ? colors.accent : colors.textMuted} />
+              <Text style={[styles.modeBtnText, { color: colors.textMuted }, mode === 'tap_counter' && { color: colors.accent }]}>
                 Manual Tap Pulse
               </Text>
             </TouchableOpacity>
@@ -497,8 +507,8 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
                 {/* Digits Display */}
                 <View style={styles.digitsRow}>
-                  <Text style={styles.digits}>{finalBpm ?? currentBpm ?? '--'}</Text>
-                  <Text style={styles.digitsUnit}>BPM</Text>
+                  <Text style={[styles.digits, { color: colors.text }]}>{finalBpm ?? currentBpm ?? '--'}</Text>
+                  <Text style={[styles.digitsUnit, { color: colors.textFaint }]}>BPM</Text>
                 </View>
 
                 {/* Real Live Optical PPG Waveform */}
@@ -530,28 +540,28 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
             ) : (
               /* Manual Tap Pulse Mode */
               <View style={styles.tapModeContainer}>
-                <Text style={styles.tapPromptTitle}>Tap in Rhythm with Your Heartbeat</Text>
-                <Text style={styles.tapPromptSub}>
+                <Text style={[styles.tapPromptTitle, { color: colors.text }]}>Tap in Rhythm with Your Heartbeat</Text>
+                <Text style={[styles.tapPromptSub, { color: colors.textMuted }]}>
                   Feel your pulse on your wrist (radial artery) or neck (carotid). Tap the heart on every beat.
                 </Text>
 
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={handleManualTap}
-                  style={styles.tapButton}
+                  style={[styles.tapButton, { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder }]}
                 >
                   <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                    <Ionicons name="heart" size={64} color="#e11d48" />
+                    <Ionicons name="heart" size={64} color={colors.accent} />
                   </Animated.View>
-                  <Text style={styles.tapButtonText}>TAP WITH PULSE</Text>
+                  <Text style={[styles.tapButtonText, { color: colors.accent }]}>TAP WITH PULSE</Text>
                 </TouchableOpacity>
 
                 <View style={styles.digitsRow}>
-                  <Text style={styles.digits}>{finalBpm ?? currentBpm ?? '--'}</Text>
-                  <Text style={styles.digitsUnit}>BPM</Text>
+                  <Text style={[styles.digits, { color: colors.text }]}>{finalBpm ?? currentBpm ?? '--'}</Text>
+                  <Text style={[styles.digitsUnit, { color: colors.textFaint }]}>BPM</Text>
                 </View>
 
-                <Text style={styles.tapHint}>
+                <Text style={[styles.tapHint, { color: colors.textMuted }]}>
                   {tapTimes.length < 3
                     ? `Tap at least 3–8 times (${tapTimes.length}/8)`
                     : `Measured from ${tapTimes.length} real beats`}
@@ -561,12 +571,12 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
             {/* Result Classification Box */}
             {finalBpm && hrClassification && (
-              <View style={styles.resultBox}>
+              <View style={[styles.resultBox, { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' }]}>
                 <View style={styles.resultHeader}>
-                  <Ionicons name="checkmark-circle" size={18} color="#047857" />
-                  <Text style={styles.resultLabel}>{hrClassification.label}</Text>
+                  <Ionicons name="checkmark-circle" size={18} color="#10b981" />
+                  <Text style={[styles.resultLabel, { color: isDark ? '#86efac' : '#047857' }]}>{hrClassification.label}</Text>
                 </View>
-                <Text style={styles.resultSub}>
+                <Text style={[styles.resultSub, { color: isDark ? '#a7f3d0' : '#065f46' }]}>
                   Resting Norm for Age {userProfile.age}: {hrClassification.normalMin}-{hrClassification.normalMax} BPM
                 </Text>
 

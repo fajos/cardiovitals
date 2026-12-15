@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 
 interface HeaderProps {
   onOpenAddModal: () => void;
@@ -17,42 +18,84 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenReport,
   onOpenBluetooth,
 }) => {
+  const { colors, isDark } = useTheme();
   return (
-    <View style={styles.headerContainer}>
+    <View
+      style={[
+        styles.headerContainer,
+        { backgroundColor: colors.headerBg, borderBottomColor: colors.border },
+      ]}
+    >
       <View style={styles.brandRow}>
         <View style={styles.logoBadge}>
           <Ionicons name="heart" size={17} color="#ffffff" />
         </View>
         <View style={styles.titleColumn}>
           <View style={styles.brandTitleRow}>
-            <Text style={styles.brandName} numberOfLines={1} ellipsizeMode="tail">
+            <Text
+              style={[styles.brandName, { color: colors.text }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
               CardioVitals
             </Text>
-            <View style={styles.proPill}>
-              <Text style={styles.proText}>PRO</Text>
+            <View style={[styles.proPill, { backgroundColor: colors.accentSoft }]}>
+              <Text style={[styles.proText, { color: colors.accent }]}>PRO</Text>
             </View>
           </View>
-          <Text style={styles.subTitle} numberOfLines={1} ellipsizeMode="tail">
+          <Text
+            style={[styles.subTitle, { color: colors.textMuted }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             Vitals Suite
           </Text>
         </View>
       </View>
 
       <View style={styles.actionsRow}>
-        <TouchableOpacity style={styles.iconButton} onPress={onOpenBluetooth} activeOpacity={0.7}>
-          <Ionicons name="bluetooth" size={16} color="#0284c7" />
+        <TouchableOpacity
+          style={[
+            styles.iconButton,
+            { backgroundColor: colors.cardAlt, borderColor: colors.border },
+          ]}
+          onPress={onOpenBluetooth}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="bluetooth" size={16} color={isDark ? '#38bdf8' : '#0284c7'} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.iconButton} onPress={onOpenReport} activeOpacity={0.7}>
-          <Ionicons name="document-text-outline" size={16} color="#475569" />
+        <TouchableOpacity
+          style={[
+            styles.iconButton,
+            { backgroundColor: colors.cardAlt, borderColor: colors.border },
+          ]}
+          onPress={onOpenReport}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.iconButton} onPress={onOpenScanner} activeOpacity={0.7}>
-          <Ionicons name="qr-code-outline" size={16} color="#475569" />
+        <TouchableOpacity
+          style={[
+            styles.iconButton,
+            { backgroundColor: colors.cardAlt, borderColor: colors.border },
+          ]}
+          onPress={onOpenScanner}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="qr-code-outline" size={16} color={colors.textSecondary} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.iconButton, styles.ppgButton]} onPress={onOpenPPG} activeOpacity={0.7}>
-          <Ionicons name="pulse" size={16} color="#e11d48" />
+        <TouchableOpacity
+          style={[
+            styles.iconButton,
+            { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder },
+          ]}
+          onPress={onOpenPPG}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="pulse" size={16} color={colors.accent} />
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.addButton} onPress={onOpenAddModal} activeOpacity={0.8}>

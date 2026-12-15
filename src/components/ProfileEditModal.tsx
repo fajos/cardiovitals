@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 
 interface ProfileEditModalProps {
   visible: boolean;
@@ -26,6 +27,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const { colors, isDark } = useTheme();
   const { userProfile, updateProfile } = useHealth();
 
   const [section, setSection] = useState<'personal' | 'targets'>(initialSection);
@@ -82,33 +84,33 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   return (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={styles.overlay}
+        style={[styles.overlay, { backgroundColor: colors.overlay }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>Edit Health Profile</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color="#64748b" />
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Edit Health Profile</Text>
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]} activeOpacity={0.7}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* Segmented Tabs */}
-          <View style={styles.tabRow}>
+          <View style={[styles.tabRow, { backgroundColor: colors.pillBg }]}>
             <TouchableOpacity
-              style={[styles.tabBtn, section === 'personal' && styles.tabBtnActive]}
+              style={[styles.tabBtn, section === 'personal' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
               onPress={() => setSection('personal')}
             >
-              <Text style={[styles.tabText, section === 'personal' && styles.tabTextActive]}>
+              <Text style={[styles.tabText, { color: colors.textMuted }, section === 'personal' && { color: colors.text }]}>
                 Personal Info
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.tabBtn, section === 'targets' && styles.tabBtnActive]}
+              style={[styles.tabBtn, section === 'targets' && [styles.tabBtnActive, { backgroundColor: colors.pillActiveBg }]]}
               onPress={() => setSection('targets')}
             >
-              <Text style={[styles.tabText, section === 'targets' && styles.tabTextActive]}>
+              <Text style={[styles.tabText, { color: colors.textMuted }, section === 'targets' && { color: colors.text }]}>
                 Targets & Units
               </Text>
             </TouchableOpacity>
@@ -122,127 +124,131 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
           >
             {section === 'personal' ? (
               <>
-                <Text style={styles.label}>Full Name</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Full Name</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                   value={name}
                   onChangeText={setName}
                   placeholder="Enter your name"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={colors.textFaint}
                 />
 
                 <View style={styles.row}>
                   <View style={styles.half}>
-                    <Text style={styles.label}>Age (Years)</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>Age (Years)</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                       value={age}
                       onChangeText={setAge}
                       keyboardType="number-pad"
                       placeholder="45"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                     />
                   </View>
                   <View style={styles.half}>
-                    <Text style={styles.label}>Height (cm)</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>Height (cm)</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                       value={heightCm}
                       onChangeText={setHeightCm}
                       keyboardType="decimal-pad"
                       placeholder="175"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                     />
                   </View>
                 </View>
 
-                <Text style={styles.label}>Biological Sex</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Biological Sex</Text>
                 <View style={styles.segmentRow}>
                   {(['male', 'female', 'other'] as const).map((g) => (
                     <TouchableOpacity
                       key={g}
-                      style={[styles.segBtn, gender === g && styles.segBtnActive]}
+                      style={[
+                        styles.segBtn,
+                        { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                        gender === g && { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+                      ]}
                       onPress={() => setGender(g)}
                     >
-                      <Text style={[styles.segText, gender === g && styles.segTextActive]}>
+                      <Text style={[styles.segText, { color: colors.textMuted }, gender === g && { color: colors.accent }]}>
                         {g === 'male' ? 'Male' : g === 'female' ? 'Female' : 'Other'}
                       </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
 
-                <Text style={styles.label}>Target Weight (kg)</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Target Weight (kg)</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                   value={targetWeightKg}
                   onChangeText={setTargetWeightKg}
                   keyboardType="decimal-pad"
                   placeholder="75"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={colors.textFaint}
                 />
               </>
             ) : (
               <>
                 <View style={styles.row}>
                   <View style={styles.half}>
-                    <Text style={styles.label}>Target Systolic (mmHg)</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>Target Systolic (mmHg)</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                       value={targetSystolic}
                       onChangeText={setTargetSystolic}
                       keyboardType="number-pad"
                       placeholder="120"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                     />
                   </View>
                   <View style={styles.half}>
-                    <Text style={styles.label}>Target Diastolic (mmHg)</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>Target Diastolic (mmHg)</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                       value={targetDiastolic}
                       onChangeText={setTargetDiastolic}
                       keyboardType="number-pad"
                       placeholder="80"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                     />
                   </View>
                 </View>
 
                 <View style={styles.row}>
                   <View style={styles.half}>
-                    <Text style={styles.label}>Daily Steps Goal</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>Daily Steps Goal</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                       value={targetSteps}
                       onChangeText={setTargetSteps}
                       keyboardType="number-pad"
                       placeholder="8000"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                     />
                   </View>
                   <View style={styles.half}>
-                    <Text style={styles.label}>Water Goal (ml)</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>Water Goal (ml)</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
                       value={targetWaterMl}
                       onChangeText={setTargetWaterMl}
                       keyboardType="number-pad"
                       placeholder="2000"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                     />
                   </View>
                 </View>
 
-                <View style={styles.unitRow}>
-                  <Text style={styles.unitLabel}>Blood Glucose Unit</Text>
-                  <View style={styles.unitSwitch}>
+                <View style={[styles.unitRow, { borderTopColor: colors.borderSubtle }]}>
+                  <Text style={[styles.unitLabel, { color: colors.text }]}>Blood Glucose Unit</Text>
+                  <View style={[styles.unitSwitch, { backgroundColor: colors.pillBg }]}>
                     {(['mg/dL', 'mmol/L'] as const).map((u) => (
                       <TouchableOpacity
                         key={u}
-                        style={[styles.unitBtn, glucoseUnit === u && styles.unitBtnActive]}
+                        style={[styles.unitBtn, glucoseUnit === u && [styles.unitBtnActive, { backgroundColor: isDark ? '#f8fafc' : '#0f172a' }]]}
                         onPress={() => setGlucoseUnit(u)}
                       >
-                        <Text style={[styles.unitBtnText, glucoseUnit === u && styles.unitBtnTextActive]}>
+                        <Text style={[styles.unitBtnText, { color: colors.textMuted }, glucoseUnit === u && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                           {u}
                         </Text>
                       </TouchableOpacity>
@@ -250,16 +256,16 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
                   </View>
                 </View>
 
-                <View style={styles.unitRow}>
-                  <Text style={styles.unitLabel}>Weight Display Unit</Text>
-                  <View style={styles.unitSwitch}>
+                <View style={[styles.unitRow, { borderTopColor: colors.borderSubtle }]}>
+                  <Text style={[styles.unitLabel, { color: colors.text }]}>Weight Display Unit</Text>
+                  <View style={[styles.unitSwitch, { backgroundColor: colors.pillBg }]}>
                     {(['kg', 'lbs'] as const).map((u) => (
                       <TouchableOpacity
                         key={u}
-                        style={[styles.unitBtn, weightUnit === u && styles.unitBtnActive]}
+                        style={[styles.unitBtn, weightUnit === u && [styles.unitBtnActive, { backgroundColor: isDark ? '#f8fafc' : '#0f172a' }]]}
                         onPress={() => setWeightUnit(u)}
                       >
-                        <Text style={[styles.unitBtnText, weightUnit === u && styles.unitBtnTextActive]}>
+                        <Text style={[styles.unitBtnText, { color: colors.textMuted }, weightUnit === u && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                           {u}
                         </Text>
                       </TouchableOpacity>
@@ -270,7 +276,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
             )}
           </ScrollView>
 
-          <View style={styles.footer}>
+          <View style={[styles.footer, { borderTopColor: colors.border }]}>
             <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.85}>
               <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
               <Text style={styles.saveBtnText}>Save Changes</Text>

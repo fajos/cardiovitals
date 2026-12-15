@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
+import { useTheme } from '../context/ThemeContext';
 import { BP_STAGES, exportRecordsToCSVNative } from '../utils/healthCalculations';
 import { generateAndSharePdfReport } from '../utils/pdfReportGenerator';
 import { BPStage } from '../types';
@@ -20,6 +21,7 @@ interface MedicalReportModalProps {
 }
 
 export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose }) => {
+  const { colors, isDark } = useTheme();
   const {
     bpRecords,
     bsRecords,
@@ -103,33 +105,37 @@ export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose 
 
   return (
     <Modal visible={true} transparent={true} animationType="slide">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="document-text" size={20} color="#0284c7" />
+              <View style={[styles.iconCircle, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}>
+                <Ionicons name="document-text" size={20} color="#38bdf8" />
               </View>
               <View>
-                <Text style={styles.headerTitle}>Physician Clinical Report</Text>
-                <Text style={styles.headerSub}>Cardiovascular assessment & summary</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Physician Clinical Report</Text>
+                <Text style={[styles.headerSub, { color: colors.textMuted }]}>Cardiovascular assessment & summary</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* Time range selector */}
-          <View style={styles.rangeRow}>
+          <View style={[styles.rangeRow, { backgroundColor: colors.cardAlt, borderBottomColor: colors.border }]}>
             {(['7d', '30d', '90d', 'all'] as const).map((r) => (
               <TouchableOpacity
                 key={r}
-                style={[styles.rangeBtn, range === r && styles.rangeBtnActive]}
+                style={[
+                  styles.rangeBtn,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                  range === r && { backgroundColor: isDark ? '#f8fafc' : '#0f172a', borderColor: isDark ? '#f8fafc' : '#0f172a' },
+                ]}
                 onPress={() => setRange(r)}
               >
-                <Text style={[styles.rangeBtnText, range === r && styles.rangeBtnTextActive]}>
+                <Text style={[styles.rangeBtnText, { color: colors.textMuted }, range === r && { color: isDark ? '#0f172a' : '#ffffff' }]}>
                   {r === 'all' ? 'All Data' : `Last ${r.toUpperCase()}`}
                 </Text>
               </TouchableOpacity>
@@ -138,73 +144,73 @@ export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose 
 
           <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
             {/* Patient Header Box */}
-            <View style={styles.patientBox}>
+            <View style={[styles.patientBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
               <View style={styles.patientRow}>
                 <View>
-                  <Text style={styles.patientName}>{userProfile.name}</Text>
-                  <Text style={styles.patientMeta}>
+                  <Text style={[styles.patientName, { color: colors.text }]}>{userProfile.name}</Text>
+                  <Text style={[styles.patientMeta, { color: colors.textMuted }]}>
                     {userProfile.age} yrs · {userProfile.gender.toUpperCase()} · BMI: {currentBmi}
                   </Text>
                 </View>
-                <View style={styles.reportBadge}>
-                  <Text style={styles.reportBadgeText}>{count} READINGS</Text>
+                <View style={[styles.reportBadge, { backgroundColor: isDark ? '#0c4a6e' : '#e0f2fe' }]}>
+                  <Text style={[styles.reportBadgeText, { color: isDark ? '#7dd3fc' : '#0284c7' }]}>{count} READINGS</Text>
                 </View>
               </View>
             </View>
 
             {/* Core Averages Matrix */}
             <View style={styles.matrixContainer}>
-              <View style={styles.matrixCard}>
-                <Text style={styles.matrixLabel}>AVG BLOOD PRESSURE</Text>
+              <View style={[styles.matrixCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.matrixLabel, { color: colors.textFaint }]}>AVG BLOOD PRESSURE</Text>
                 <View style={styles.matrixValRow}>
-                  <Text style={styles.matrixPrimaryVal}>{avgSys}/{avgDia}</Text>
-                  <Text style={styles.matrixUnit}>mmHg</Text>
+                  <Text style={[styles.matrixPrimaryVal, { color: colors.text }]}>{avgSys}/{avgDia}</Text>
+                  <Text style={[styles.matrixUnit, { color: colors.textFaint }]}>mmHg</Text>
                 </View>
-                <Text style={styles.matrixSub}>
+                <Text style={[styles.matrixSub, { color: colors.textMuted }]}>
                   Range: {minSys}/{minDia} – {maxSys}/{maxDia}
                 </Text>
               </View>
 
-              <View style={styles.matrixCard}>
-                <Text style={styles.matrixLabel}>AVG RESTING PULSE</Text>
+              <View style={[styles.matrixCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.matrixLabel, { color: colors.textFaint }]}>AVG RESTING PULSE</Text>
                 <View style={styles.matrixValRow}>
-                  <Text style={[styles.matrixPrimaryVal, { color: '#e11d48' }]}>{avgPulse}</Text>
-                  <Text style={styles.matrixUnit}>BPM</Text>
+                  <Text style={[styles.matrixPrimaryVal, { color: colors.accent }]}>{avgPulse}</Text>
+                  <Text style={[styles.matrixUnit, { color: colors.textFaint }]}>BPM</Text>
                 </View>
-                <Text style={styles.matrixSub}>Clinical Target: 60-100</Text>
+                <Text style={[styles.matrixSub, { color: colors.textMuted }]}>Clinical Target: 60-100</Text>
               </View>
             </View>
 
             {/* Advanced Hemodynamic Parameters */}
             <View style={styles.hemoRow}>
-              <View style={styles.hemoItem}>
-                <Text style={styles.hemoTitle}>Mean Arterial (MAP)</Text>
-                <Text style={styles.hemoVal}>{meanArterialPressure} mmHg</Text>
-                <Text style={styles.hemoNormal}>Norm: 70–105 mmHg</Text>
+              <View style={[styles.hemoItem, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.hemoTitle, { color: colors.textMuted }]}>Mean Arterial (MAP)</Text>
+                <Text style={[styles.hemoVal, { color: colors.text }]}>{meanArterialPressure} mmHg</Text>
+                <Text style={[styles.hemoNormal, { color: colors.textFaint }]}>Norm: 70–105 mmHg</Text>
               </View>
-              <View style={styles.hemoItem}>
-                <Text style={styles.hemoTitle}>Pulse Pressure (PP)</Text>
-                <Text style={styles.hemoVal}>{pulsePressure} mmHg</Text>
-                <Text style={styles.hemoNormal}>Norm: 30–50 mmHg</Text>
+              <View style={[styles.hemoItem, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                <Text style={[styles.hemoTitle, { color: colors.textMuted }]}>Pulse Pressure (PP)</Text>
+                <Text style={[styles.hemoVal, { color: colors.text }]}>{pulsePressure} mmHg</Text>
+                <Text style={[styles.hemoNormal, { color: colors.textFaint }]}>Norm: 30–50 mmHg</Text>
               </View>
             </View>
 
             {/* Stage Distribution Breakdown */}
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>AHA/ACC 2017 Stage Distribution</Text>
+            <View style={[styles.sectionCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>AHA/ACC 2017 Stage Distribution</Text>
               <View style={styles.stageGrid}>
                 {Object.entries(BP_STAGES).map(([key, info]) => {
                   const stageKey = key as BPStage;
                   const stCount = stageCounts[stageKey] || 0;
                   const pct = count ? Math.round((stCount / count) * 100) : 0;
                   return (
-                    <View key={key} style={styles.stageRow}>
+                    <View key={key} style={[styles.stageRow, { borderBottomColor: colors.borderSubtle }]}>
                       <View style={styles.stageLeft}>
                         <View style={[styles.stageDot, { backgroundColor: info.color }]} />
-                        <Text style={styles.stageLabel}>{info.label}</Text>
+                        <Text style={[styles.stageLabel, { color: colors.textSecondary }]}>{info.label}</Text>
                       </View>
                       <View style={styles.stageRight}>
-                        <Text style={styles.stageCountText}>{stCount} ({pct}%)</Text>
+                        <Text style={[styles.stageCountText, { color: colors.text }]}>{stCount} ({pct}%)</Text>
                       </View>
                     </View>
                   );
@@ -213,22 +219,22 @@ export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose 
             </View>
 
             {/* Glycemic & Lipid Snapshot */}
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Associated Cardiometabolic Panels</Text>
+            <View style={[styles.sectionCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Associated Cardiometabolic Panels</Text>
               <View style={styles.panelGrid}>
-                <View style={styles.panelBox}>
-                  <Text style={styles.panelLabel}>Blood Glucose</Text>
-                  <Text style={styles.panelVal}>
+                <View style={[styles.panelBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[styles.panelLabel, { color: colors.textMuted }]}>Blood Glucose</Text>
+                  <Text style={[styles.panelVal, { color: colors.text }]}>
                     {bsRecords[0] ? `${bsRecords[0].value} mg/dL` : 'No logs'}
                   </Text>
-                  <Text style={styles.panelSub}>{bsRecords[0]?.timing.replace('_', ' ') || 'Fasting'}</Text>
+                  <Text style={[styles.panelSub, { color: colors.textFaint }]}>{bsRecords[0]?.timing.replace('_', ' ') || 'Fasting'}</Text>
                 </View>
-                <View style={styles.panelBox}>
-                  <Text style={styles.panelLabel}>Total Cholesterol</Text>
-                  <Text style={styles.panelVal}>
+                <View style={[styles.panelBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[styles.panelLabel, { color: colors.textMuted }]}>Total Cholesterol</Text>
+                  <Text style={[styles.panelVal, { color: colors.text }]}>
                     {cholesterolRecords[0] ? `${cholesterolRecords[0].tc} mg/dL` : 'No logs'}
                   </Text>
-                  <Text style={styles.panelSub}>
+                  <Text style={[styles.panelSub, { color: colors.textFaint }]}>
                     LDL: {cholesterolRecords[0]?.ldl || '--'} | HDL: {cholesterolRecords[0]?.hdl || '--'}
                   </Text>
                 </View>
@@ -236,23 +242,23 @@ export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose 
             </View>
 
             {/* Doctor Note Section */}
-            <View style={styles.doctorBox}>
+            <View style={[styles.doctorBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
               <View style={styles.doctorHeader}>
-                <Ionicons name="medical" size={16} color="#0f172a" />
-                <Text style={styles.doctorTitle}>Physician Review & Clinical Orders</Text>
+                <Ionicons name="medical" size={16} color={colors.text} />
+                <Text style={[styles.doctorTitle, { color: colors.text }]}>Physician Review & Clinical Orders</Text>
               </View>
               <View style={styles.signLines}>
-                <Text style={styles.signText}>Doctor Signature: _______________________ Date: _________</Text>
-                <Text style={styles.signText}>Clinical Impression: [  ] Controlled  [  ] Refractory  [  ] Titration</Text>
+                <Text style={[styles.signText, { color: colors.textMuted }]}>Doctor Signature: _______________________ Date: _________</Text>
+                <Text style={[styles.signText, { color: colors.textMuted }]}>Clinical Impression: [  ] Controlled  [  ] Refractory  [  ] Titration</Text>
               </View>
             </View>
           </ScrollView>
 
           {/* Footer Actions */}
-          <View style={styles.footer}>
-            <TouchableOpacity style={styles.csvBtn} onPress={handleExportCSV} activeOpacity={0.7}>
-              <Ionicons name="stats-chart" size={16} color="#0f172a" />
-              <Text style={styles.csvBtnText}>Export CSV</Text>
+          <View style={[styles.footer, { borderTopColor: colors.border }]}>
+            <TouchableOpacity style={[styles.csvBtn, { backgroundColor: colors.cardAlt, borderColor: colors.border }]} onPress={handleExportCSV} activeOpacity={0.7}>
+              <Ionicons name="stats-chart" size={16} color={colors.text} />
+              <Text style={[styles.csvBtnText, { color: colors.text }]}>Export CSV</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

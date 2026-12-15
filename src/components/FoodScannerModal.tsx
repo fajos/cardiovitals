@@ -16,12 +16,14 @@ import * as Haptics from 'expo-haptics';
 import { FoodItem } from '../types';
 import { SAMPLE_FOOD_DATABASE } from '../utils/seedData';
 import { lookupFoodByBarcode, searchFoodsOnline } from '../utils/openFoodFacts';
+import { useTheme } from '../context/ThemeContext';
 
 interface FoodScannerModalProps {
   onClose: () => void;
 }
 
 export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) => {
+  const { colors, isDark } = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
 
   const [mode, setMode] = useState<'scan' | 'search'>(Platform.OS === 'web' ? 'search' : 'scan');
@@ -153,28 +155,32 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
 
   return (
     <Modal visible={true} transparent={true} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
           {/* Header */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="barcode" size={18} color="#059669" />
+              <View style={[styles.iconCircle, { backgroundColor: isDark ? '#052e16' : '#ecfdf5' }]}>
+                <Ionicons name="barcode" size={18} color="#10b981" />
               </View>
               <View>
-                <Text style={styles.headerTitle}>Food & Nutrition Scanner</Text>
-                <Text style={styles.headerSub}>Live barcode scan · Sodium & DASH safety</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Food & Nutrition Scanner</Text>
+                <Text style={[styles.headerSub, { color: colors.textMuted }]}>Live barcode scan · Sodium & DASH safety</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: colors.cardAlt }]} activeOpacity={0.7}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* Mode Tabs */}
-          <View style={styles.modeRow}>
+          <View style={[styles.modeRow, { backgroundColor: colors.cardAlt, borderBottomColor: colors.border }]}>
             <TouchableOpacity
-              style={[styles.modeBtn, mode === 'scan' && styles.modeBtnActive]}
+              style={[
+                styles.modeBtn,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                mode === 'scan' && { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' },
+              ]}
               onPress={() => {
                 setMode('scan');
                 setSelectedFood(null);
@@ -183,21 +189,25 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
                 setScanningActive(true);
               }}
             >
-              <Ionicons name="camera" size={14} color={mode === 'scan' ? '#059669' : '#64748b'} />
-              <Text style={[styles.modeText, mode === 'scan' && styles.modeTextActive]}>
+              <Ionicons name="camera" size={14} color={mode === 'scan' ? '#10b981' : colors.textMuted} />
+              <Text style={[styles.modeText, { color: colors.textMuted }, mode === 'scan' && { color: isDark ? '#6ee7b7' : '#059669' }]}>
                 Scan Barcode
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.modeBtn, mode === 'search' && styles.modeBtnActive]}
+              style={[
+                styles.modeBtn,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                mode === 'search' && { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#a7f3d0' },
+              ]}
               onPress={() => {
                 setMode('search');
                 setScanningActive(false);
               }}
             >
-              <Ionicons name="search" size={14} color={mode === 'search' ? '#059669' : '#64748b'} />
-              <Text style={[styles.modeText, mode === 'search' && styles.modeTextActive]}>
+              <Ionicons name="search" size={14} color={mode === 'search' ? '#10b981' : colors.textMuted} />
+              <Text style={[styles.modeText, { color: colors.textMuted }, mode === 'search' && { color: isDark ? '#6ee7b7' : '#059669' }]}>
                 Search Food / UPC
               </Text>
             </TouchableOpacity>
@@ -213,18 +223,18 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
             {mode === 'scan' && !selectedFood && (
               <View style={styles.scannerSection}>
                 {Platform.OS === 'web' ? (
-                  <View style={styles.permBox}>
-                    <Ionicons name="phone-portrait-outline" size={34} color="#059669" />
-                    <Text style={styles.permTitle}>Mobile Camera Required</Text>
-                    <Text style={styles.permDesc}>
+                  <View style={[styles.permBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Ionicons name="phone-portrait-outline" size={34} color="#10b981" />
+                    <Text style={[styles.permTitle, { color: colors.text }]}>Mobile Camera Required</Text>
+                    <Text style={[styles.permDesc, { color: colors.textMuted }]}>
                       Live barcode scanning runs on mobile devices. Use "Search Food / UPC" on web.
                     </Text>
                   </View>
                 ) : !permission?.granted ? (
-                  <View style={styles.permBox}>
-                    <Ionicons name="camera-outline" size={38} color="#059669" />
-                    <Text style={styles.permTitle}>Allow Camera for Barcode Scanning</Text>
-                    <Text style={styles.permDesc}>
+                  <View style={[styles.permBox, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
+                    <Ionicons name="camera-outline" size={38} color="#10b981" />
+                    <Text style={[styles.permTitle, { color: colors.text }]}>Allow Camera for Barcode Scanning</Text>
+                    <Text style={[styles.permDesc, { color: colors.textMuted }]}>
                       Point your rear camera at any packaged food barcode (EAN / UPC) to inspect its sodium and heart safety.
                     </Text>
                     <TouchableOpacity
@@ -273,12 +283,12 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
             {mode === 'search' && (
               <>
                 <View style={styles.searchRow}>
-                  <View style={styles.searchBar}>
-                    <Ionicons name="search" size={16} color="#94a3b8" />
+                  <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                    <Ionicons name="search" size={16} color={colors.textFaint} />
                     <TextInput
-                      style={styles.searchInput}
+                      style={[styles.searchInput, { color: colors.text }]}
                       placeholder="Food name or barcode (e.g. Oats, Milo)..."
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={colors.textFaint}
                       value={searchQuery}
                       onChangeText={setSearchQuery}
                       onSubmitEditing={handleSearchSubmit}
@@ -294,7 +304,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.sectionLabel}>
+                <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
                   {searchQuery.trim() ? 'Search Results (Tap to Inspect):' : 'Quick Reference Foods:'}
                 </Text>
                 <ScrollView
@@ -307,22 +317,26 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
                     return (
                       <TouchableOpacity
                         key={f.id}
-                        style={[styles.sampleChip, isSel && styles.sampleChipActive]}
+                        style={[
+                          styles.sampleChip,
+                          { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                          isSel && { backgroundColor: isDark ? '#052e16' : '#ecfdf5', borderColor: isDark ? '#166534' : '#6ee7b7' },
+                        ]}
                         onPress={() => setSelectedFood(f)}
                       >
                         <Ionicons
                           name="barcode-outline"
                           size={14}
-                          color={isSel ? '#047857' : '#64748b'}
+                          color={isSel ? '#10b981' : colors.textMuted}
                         />
                         <View style={{ maxWidth: 140 }}>
                           <Text
-                            style={[styles.sampleName, isSel && styles.sampleNameActive]}
+                            style={[styles.sampleName, { color: colors.text }, isSel && { color: isDark ? '#6ee7b7' : '#047857' }]}
                             numberOfLines={1}
                           >
                             {f.name}
                           </Text>
-                          <Text style={styles.sampleBrand} numberOfLines={1}>
+                          <Text style={[styles.sampleBrand, { color: colors.textMuted }]} numberOfLines={1}>
                             {f.brand} · {f.sodiumMg}mg Na
                           </Text>
                         </View>
@@ -356,13 +370,13 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
 
             {/* SELECTED PRODUCT NUTRITION & CARDIAC VERDICT */}
             {selectedFood && (
-              <View style={styles.detailCard}>
+              <View style={[styles.detailCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
                 <View style={styles.detailHeader}>
                   <View style={styles.detailTitleCol}>
-                    <Text style={styles.brandBadge}>{selectedFood.brand}</Text>
-                    <Text style={styles.foodName}>{selectedFood.name}</Text>
+                    <Text style={[styles.brandBadge, { color: colors.textMuted }]}>{selectedFood.brand}</Text>
+                    <Text style={[styles.foodName, { color: colors.text }]}>{selectedFood.name}</Text>
                     {selectedFood.barcode ? (
-                      <Text style={styles.barcodeText}>Barcode: {selectedFood.barcode}</Text>
+                      <Text style={[styles.barcodeText, { color: colors.textFaint }]}>Barcode: {selectedFood.barcode}</Text>
                     ) : null}
                   </View>
                   <View
@@ -396,31 +410,31 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({ onClose }) =
                 })()}
 
                 {/* Per 100g Nutrition Grid */}
-                <Text style={styles.per100Label}>NUTRITION FACTS (PER 100g / 100ml)</Text>
+                <Text style={[styles.per100Label, { color: colors.textFaint }]}>NUTRITION FACTS (PER 100g / 100ml)</Text>
                 <View style={styles.macroGrid}>
-                  <View style={styles.macroBox}>
-                    <Text style={styles.macroVal}>{selectedFood.sodiumMg} mg</Text>
-                    <Text style={styles.macroName}>Sodium</Text>
+                  <View style={[styles.macroBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.macroVal, { color: colors.text }]}>{selectedFood.sodiumMg} mg</Text>
+                    <Text style={[styles.macroName, { color: colors.textMuted }]}>Sodium</Text>
                   </View>
-                  <View style={styles.macroBox}>
-                    <Text style={styles.macroVal}>{selectedFood.caloriesPer100g}</Text>
-                    <Text style={styles.macroName}>Calories</Text>
+                  <View style={[styles.macroBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.macroVal, { color: colors.text }]}>{selectedFood.caloriesPer100g}</Text>
+                    <Text style={[styles.macroName, { color: colors.textMuted }]}>Calories</Text>
                   </View>
-                  <View style={styles.macroBox}>
-                    <Text style={styles.macroVal}>{selectedFood.sugarG} g</Text>
-                    <Text style={styles.macroName}>Sugar</Text>
+                  <View style={[styles.macroBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.macroVal, { color: colors.text }]}>{selectedFood.sugarG} g</Text>
+                    <Text style={[styles.macroName, { color: colors.textMuted }]}>Sugar</Text>
                   </View>
-                  <View style={styles.macroBox}>
-                    <Text style={styles.macroVal}>{selectedFood.carbsG} g</Text>
-                    <Text style={styles.macroName}>Carbs</Text>
+                  <View style={[styles.macroBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.macroVal, { color: colors.text }]}>{selectedFood.carbsG} g</Text>
+                    <Text style={[styles.macroName, { color: colors.textMuted }]}>Carbs</Text>
                   </View>
-                  <View style={styles.macroBox}>
-                    <Text style={styles.macroVal}>{selectedFood.fatG} g</Text>
-                    <Text style={styles.macroName}>Fat</Text>
+                  <View style={[styles.macroBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.macroVal, { color: colors.text }]}>{selectedFood.fatG} g</Text>
+                    <Text style={[styles.macroName, { color: colors.textMuted }]}>Fat</Text>
                   </View>
-                  <View style={styles.macroBox}>
-                    <Text style={styles.macroVal}>{selectedFood.proteinG} g</Text>
-                    <Text style={styles.macroName}>Protein</Text>
+                  <View style={[styles.macroBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.macroVal, { color: colors.text }]}>{selectedFood.proteinG} g</Text>
+                    <Text style={[styles.macroName, { color: colors.textMuted }]}>Protein</Text>
                   </View>
                 </View>
 
