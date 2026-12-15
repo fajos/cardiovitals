@@ -72,6 +72,7 @@ interface HealthContextType {
 
   toggleChallengeDay: (challengeId: string, dateStr: string) => void;
   toggleChallengeActive: (challengeId: string) => void;
+  addCustomChallenge: (title: string, description: string, category: HealthChallenge['category']) => void;
 
   toggleReminder: (id: string) => void;
   addReminder: (reminder: Omit<ReminderItem, 'id'>) => void;
@@ -557,6 +558,25 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
   };
 
+  const addCustomChallenge = (
+    title: string,
+    description: string,
+    category: HealthChallenge['category']
+  ) => {
+    const newChallenge: HealthChallenge = {
+      id: `ch_custom_${Date.now()}`,
+      iconName: category === 'diet' ? 'nutrition' : category === 'activity' ? 'walk' : category === 'mind' ? 'happy' : 'sparkles',
+      title: title.trim(),
+      description: description.trim() || 'Personal daily cardiovascular routine.',
+      category,
+      durationDays: 30,
+      currentStreak: 0,
+      completedDates: [],
+      active: true,
+    };
+    setChallenges((prev) => [newChallenge, ...prev]);
+  };
+
   const toggleReminder = (id: string) => {
     setReminders((prev) =>
       prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
@@ -700,6 +720,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addSteps,
         toggleChallengeDay,
         toggleChallengeActive,
+        addCustomChallenge,
         toggleReminder,
         addReminder,
         deleteReminder,

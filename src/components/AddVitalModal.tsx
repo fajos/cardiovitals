@@ -148,8 +148,8 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          {/* Tab Selector */}
-          <View style={styles.tabScroll}>
+          {/* Tab Selector (3x2 grid — all 6 vitals always visible) */}
+          <View style={styles.tabGrid}>
             {[
               { id: 'bp', label: 'BP', icon: 'pulse' },
               { id: 'hr', label: 'Heart', icon: 'heart' },
@@ -164,13 +164,17 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                   key={tab.id}
                   style={[styles.tabButton, isSelected && styles.tabButtonActive]}
                   onPress={() => setActiveTab(tab.id as typeof activeTab)}
+                  activeOpacity={0.75}
                 >
                   <Ionicons
                     name={tab.icon as any}
                     size={14}
                     color={isSelected ? '#ffffff' : '#64748b'}
                   />
-                  <Text style={[styles.tabButtonText, isSelected && styles.tabButtonTextActive]}>
+                  <Text
+                    style={[styles.tabButtonText, isSelected && styles.tabButtonTextActive]}
+                    numberOfLines={1}
+                  >
                     {tab.label}
                   </Text>
                 </TouchableOpacity>
@@ -625,22 +629,26 @@ const styles = StyleSheet.create({
   closeBtn: {
     padding: 4,
   },
-  tabScroll: {
+  tabGrid: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    flexWrap: 'wrap',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
-    gap: 6,
+    gap: 8,
   },
   tabButton: {
+    width: '31%',
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: '#f8fafc',
-    gap: 4,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: 11,
+    backgroundColor: '#f1f5f9',
+    gap: 5,
   },
   tabButtonActive: {
     backgroundColor: '#e11d48',
