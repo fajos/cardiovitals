@@ -9,6 +9,8 @@ import {
   TextInput,
   ScrollView,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
@@ -231,8 +233,11 @@ export const RemindersView: React.FC = () => {
 
       {/* Add Modal */}
       {showAddModal && (
-        <Modal visible={true} transparent={true} animationType="slide">
-          <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <Modal visible={true} transparent={true} animationType="slide" onRequestClose={() => setShowAddModal(false)}>
+          <KeyboardAvoidingView
+            style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          >
             <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
               <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.modalTitle, { color: colors.text }]}>Create Health Alarm</Text>
@@ -328,7 +333,7 @@ export const RemindersView: React.FC = () => {
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
     </ScrollView>

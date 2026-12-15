@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
@@ -139,8 +141,11 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
   };
 
   return (
-    <Modal visible={true} transparent={true} animationType="slide">
-      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+    <Modal visible={true} transparent={true} animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
           {/* Header */}
           <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
@@ -188,7 +193,11 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             })}
           </View>
 
-          <ScrollView style={styles.scrollBody} contentContainerStyle={styles.scrollContent}>
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
             {/* BLOOD PRESSURE FORM */}
             {activeTab === 'bp' && (
               <View style={styles.formSection}>
@@ -618,7 +627,7 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

@@ -10,6 +10,7 @@ import {
   Platform,
   TextInput,
   ActivityIndicator,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -735,7 +736,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           if (!deletingAccount) setDeleteModalOpen(false);
         }}
       >
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <KeyboardAvoidingView
+          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={[styles.infoSheet, { backgroundColor: colors.card }]}>
             <View style={[styles.sheetHeader, { borderBottomColor: colors.border }]}>
               <View style={styles.sheetTitleRow}>
@@ -784,7 +788,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Clinical Reference Standards Modal */}
