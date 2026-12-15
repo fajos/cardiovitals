@@ -33,9 +33,72 @@ export interface CloudHealthPayload {
   updatedAt: number; // epoch ms
 }
 
+export interface UserAccountDoc {
+  uid: string;
+  email: string;
+  name: string;
+  age: number;
+  gender: UserProfile['gender'];
+  heightCm: number;
+  targetWeightKg: number;
+  targetSteps: number;
+  targetWaterMl: number;
+  targetSystolic: number;
+  targetDiastolic: number;
+  units: UserProfile['units'];
+  createdAt?: string;
+  updatedAt: string;
+}
+
+function getUserDocRef(uid: string) {
+  if (!db) return null;
+  return doc(db, 'users', uid);
+}
+
 function getUserHealthDocRef(uid: string) {
   if (!db) return null;
   return doc(db, 'users', uid, 'health', 'state');
+}
+
+export async function saveUserAccountProfile(
+  uid: string,
+  email: string,
+  profile: UserProfile,
+  isNewUser = false
+): Promise<void> {
+  if (!isFirebaseConfigured || !db || !uid) return;
+  const ref = getUserDocRef(uid);
+  if (!ref) return;
+
+  const nowIso = new Date().toISOString();
+  const payload: UserAccountDoc = {
+    uid,
+    email,
+    name: profile.name,
+    age: profile.age,
+    gender: profile.gender,
+    heightCm: profile.heightCm,
+    targetWeightKg: profile.targetWeightKg,
+    targetSteps: profile.targetSteps,
+    targetWaterMl: profile.targetWaterMl,
+    targetSystolic: profile.targetSystolic,
+    targetDiastolic: profile.targetDiastolic,
+    units: profile.units,
+    updatedAt: nowIso,
+    ...(isNewUser ? { createdAt: nowIso } : {}),
+  };
+
+  const clean = JSON.parse(JSON.stringify(payload));
+  await setDoc(ref, clean, { merge: true });
+}
+
+export async function fetchUserAccountProfile(uid: string): Promise<Partial<UserAccountDoc> | null> {
+  if (!isFirebaseConfigured || !db || !uid) return null;
+  const ref = getUserDocRef(uid);
+  if (!ref) return null;
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  return snap.data() as Partial<UserAccountDoc>;
 }
 
 /**
@@ -192,5 +255,15 @@ export async function deleteAllUserCloudData(
     }
 
     await deleteDoc(healthRef);
+  }
+
+  // Also permanently delete the parent user profile document (`users/{uid}`)
+  const userRef = getUserDocRef(uid);
+  if (userRef) {
+    try {
+      await deleteDoc(userRef);
+    } catch {
+      // Ignore if already deleted
+    }
   }
 }

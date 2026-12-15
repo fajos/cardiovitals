@@ -13,7 +13,8 @@ import {
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../config/firebase';
 import { UniversalStorage } from '../utils/storage';
-import { deleteAllUserCloudData } from '../utils/cloudSync';
+import { deleteAllUserCloudData, saveUserAccountProfile } from '../utils/cloudSync';
+import { DEFAULT_USER_PROFILE } from '../utils/seedData';
 
 const GUEST_MODE_KEY = '@cardiovitals_pro_guest_mode_v1';
 
@@ -136,6 +137,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (trimmedName) {
         await firebaseUpdateProfile(cred.user, { displayName: trimmedName });
         setDisplayName(trimmedName);
+      }
+      // Create the user's profile document in Firestore immediately on sign-up
+      try {
+        await saveUserAccountProfile(
+          cred.user.uid,
+          cred.user.email || email.trim(),
+          {
+            ...DEFAULT_USER_PROFILE,
+            name: trimmedName || DEFAULT_USER_PROFILE.name,
+          },
+          true
+        );
+      } catch (profileErr) {
+        console.warn('Initial user profile write warning:', profileErr);
       }
       await UniversalStorage.removeItem(GUEST_MODE_KEY);
       setIsGuest(false);

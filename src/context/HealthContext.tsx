@@ -6,8 +6,10 @@ import { useSubscription } from './SubscriptionContext';
 import {
   CloudHealthPayload,
   fetchCloudHealthData,
+  fetchUserAccountProfile,
   mergeHealthPayloads,
   pushCloudHealthData,
+  saveUserAccountProfile,
   subscribeToCloudHealthData,
 } from '../utils/cloudSync';
 import {
@@ -229,19 +231,65 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     syncAlarmsWithOS(reminders);
   }, [dataLoaded, reminders]);
 
-  // Automatically adopt registered account displayName into userProfile (for both Free and Pro accounts)
+  // Load / sync basic user account profile document (`users/{uid}`) for any signed-in user (never for guests)
   useEffect(() => {
-    if (!dataLoaded || !user) return;
-    const resolvedName = (displayName || user.displayName || '').trim();
-    if (!resolvedName) return;
+    if (!dataLoaded || !user || isGuest) return;
+    let cancelled = false;
 
-    setUserProfile((prev) => {
-      if (!prev.name || prev.name === DEFAULT_USER_PROFILE.name || prev.name === 'Alex Morgan') {
-        return { ...prev, name: resolvedName };
+    async function loadOrInitAccountProfile() {
+      if (!user) return;
+      const resolvedAuthName = (displayName || user.displayName || '').trim();
+      try {
+        const remoteProfile = await fetchUserAccountProfile(user.uid);
+        if (cancelled) return;
+
+        if (remoteProfile) {
+          setUserProfile((prev) => ({
+            ...prev,
+            name: remoteProfile.name || resolvedAuthName || prev.name,
+            age: remoteProfile.age ?? prev.age,
+            gender: remoteProfile.gender ?? prev.gender,
+            heightCm: remoteProfile.heightCm ?? prev.heightCm,
+            targetWeightKg: remoteProfile.targetWeightKg ?? prev.targetWeightKg,
+            targetSteps: remoteProfile.targetSteps ?? prev.targetSteps,
+            targetWaterMl: remoteProfile.targetWaterMl ?? prev.targetWaterMl,
+            targetSystolic: remoteProfile.targetSystolic ?? prev.targetSystolic,
+            targetDiastolic: remoteProfile.targetDiastolic ?? prev.targetDiastolic,
+            units: remoteProfile.units ? { ...prev.units, ...remoteProfile.units } : prev.units,
+          }));
+        } else {
+          // Ensure signed-in user always has a profile document in `users/{uid}`
+          const nextProfile: UserProfile = {
+            ...userProfile,
+            name:
+              resolvedAuthName &&
+              (!userProfile.name ||
+                userProfile.name === DEFAULT_USER_PROFILE.name ||
+                userProfile.name === 'Alex Morgan')
+                ? resolvedAuthName
+                : userProfile.name,
+          };
+          setUserProfile(nextProfile);
+          await saveUserAccountProfile(user.uid, user.email || '', nextProfile, true);
+        }
+      } catch {
+        // Fallback: still apply auth displayName locally if offline
+        if (resolvedAuthName) {
+          setUserProfile((prev) =>
+            !prev.name || prev.name === DEFAULT_USER_PROFILE.name || prev.name === 'Alex Morgan'
+              ? { ...prev, name: resolvedAuthName }
+              : prev
+          );
+        }
       }
-      return prev;
-    });
-  }, [dataLoaded, user, displayName]);
+    }
+
+    loadOrInitAccountProfile();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataLoaded, user?.uid, displayName, isGuest]);
 
   const buildCurrentPayload = useCallback((): CloudHealthPayload => ({
     bpRecords,
@@ -650,7 +698,13 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateProfile = (profile: Partial<UserProfile>) => {
-    setUserProfile((prev) => ({ ...prev, ...profile }));
+    setUserProfile((prev) => {
+      const updated = { ...prev, ...profile };
+      if (user && !isGuest) {
+        saveUserAccountProfile(user.uid, user.email || '', updated, false).catch(() => {});
+      }
+      return updated;
+    });
   };
 
   const resetToDefaultData = async () => {
