@@ -27,7 +27,7 @@ export interface CloudHealthPayload {
   challenges: HealthChallenge[];
   reminders: ReminderItem[];
   medications: MedicationItem[];
-  articles: InsightArticle[];
+  bookmarkedArticleIds?: string[];
   userProfile: UserProfile;
   caregiverShareCode?: string | null;
   updatedAt: number; // epoch ms
@@ -196,16 +196,10 @@ function mergeReminders(local: ReminderItem[], remote: ReminderItem[]): Reminder
 }
 
 /**
- * Merges article bookmark flags by `id`.
+ * Merges bookmarked article IDs (lightweight — full guide articles stay packaged in the app).
  */
-function mergeArticles(local: InsightArticle[], remote: InsightArticle[]): InsightArticle[] {
-  if (!remote || remote.length === 0) return local;
-  const localMap = new Map<string, InsightArticle>();
-  for (const a of local || []) localMap.set(a.id, a);
-  return remote.map((r) => ({
-    ...r,
-    isBookmarked: Boolean(r.isBookmarked || localMap.get(r.id)?.isBookmarked),
-  }));
+function mergeBookmarkedIds(local?: string[], remote?: string[]): string[] {
+  return Array.from(new Set([...(remote || []), ...(local || [])]));
 }
 
 export function isPlaceholderName(name?: string | null): boolean {
@@ -259,7 +253,7 @@ export function mergeHealthPayloads(
     challenges: mergeChallenges(local.challenges, remote.challenges || []),
     reminders: mergeReminders(local.reminders, remote.reminders || []),
     medications: mergeById(local.medications || [], remote.medications || []),
-    articles: mergeArticles(local.articles, remote.articles || []),
+    bookmarkedArticleIds: mergeBookmarkedIds(local.bookmarkedArticleIds, remote.bookmarkedArticleIds),
     userProfile: mergedProfile,
     caregiverShareCode: remote.caregiverShareCode ?? local.caregiverShareCode ?? null,
     updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now()),
@@ -280,8 +274,9 @@ export async function pushCloudHealthData(uid: string, payload: CloudHealthPaylo
   const ref = getUserHealthDocRef(uid);
   if (!ref) return;
   // Firestore rejects undefined values inside nested objects; strip them cleanly
+  // Overwrite the canonical `health/state` doc so legacy fields like full `articles` are removed
   const cleanPayload = JSON.parse(JSON.stringify(payload));
-  await setDoc(ref, cleanPayload, { merge: true });
+  await setDoc(ref, cleanPayload);
 }
 
 export function subscribeToCloudHealthData(

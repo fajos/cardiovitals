@@ -332,7 +332,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     challenges,
     reminders,
     medications,
-    articles,
+    bookmarkedArticleIds: articles.filter((a) => a.isBookmarked).map((a) => a.id),
     userProfile,
     caregiverShareCode,
     updatedAt: Date.now(),
@@ -368,7 +368,15 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (data.challenges) setChallenges(data.challenges);
     if (data.reminders) setReminders(data.reminders);
     if (data.medications) setMedications(data.medications);
-    if (data.articles) setArticles(data.articles);
+    if (Array.isArray(data.bookmarkedArticleIds)) {
+      const bookmarkedSet = new Set(data.bookmarkedArticleIds);
+      setArticles(
+        INSIGHT_ARTICLES.map((a) => ({
+          ...a,
+          isBookmarked: bookmarkedSet.has(a.id),
+        }))
+      );
+    }
     if (data.userProfile) {
       const incomingProfile = data.userProfile;
       setUserProfile((prev) => {
@@ -936,7 +944,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       challenges,
       reminders,
       medications,
-      articles,
+      bookmarkedArticleIds: articles.filter((a) => a.isBookmarked).map((a) => a.id),
       userProfile,
       exportedAt: new Date().toISOString(),
     };
@@ -966,7 +974,17 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (Array.isArray(parsed.challenges)) setChallenges(parsed.challenges);
       if (Array.isArray(parsed.reminders)) setReminders(parsed.reminders);
       if (Array.isArray(parsed.medications)) setMedications(parsed.medications);
-      if (Array.isArray(parsed.articles)) setArticles(parsed.articles);
+      if (Array.isArray(parsed.bookmarkedArticleIds)) {
+        const bookmarkedSet = new Set(parsed.bookmarkedArticleIds);
+        setArticles(
+          INSIGHT_ARTICLES.map((a) => ({
+            ...a,
+            isBookmarked: bookmarkedSet.has(a.id),
+          }))
+        );
+      } else if (Array.isArray(parsed.articles)) {
+        setArticles(parsed.articles);
+      }
       if (parsed.userProfile) {
         setUserProfile({
           ...DEFAULT_USER_PROFILE,
