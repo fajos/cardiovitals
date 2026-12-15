@@ -270,7 +270,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
           </TouchableOpacity>
 
           <Text style={styles.privacyFoot}>
-            Offline guest data stays 100% on your device. Signing in later automatically merges your local readings into your private Firebase cloud.
+            Guest mode stays 100% offline on this device — no cloud account or database entry is created, and cloud sync is disabled until you sign in.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

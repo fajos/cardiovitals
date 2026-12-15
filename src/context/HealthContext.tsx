@@ -91,7 +91,7 @@ const OLD_STORAGE_KEY = '@cardiovitals_pro_data_v1';
 const STORAGE_KEY = '@cardiovitals_pro_user_data_v2';
 
 export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const [dataLoaded, setDataLoaded] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'offline' | 'syncing' | 'synced' | 'error'>('offline');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -254,10 +254,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }, 100);
   }, []);
 
-  // Cloud Firestore initial merge + live subscription when signed in
+  // Cloud Firestore initial merge + live subscription when signed in (never for guests)
   useEffect(() => {
     if (!dataLoaded) return;
-    if (!user) {
+    if (!user || isGuest) {
       setSyncStatus('offline');
       return;
     }
@@ -317,11 +317,11 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
     // Intentionally run when user login state or initial local load finishes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, dataLoaded]);
+  }, [user?.uid, isGuest, dataLoaded]);
 
-  // Debounced push to Firestore on any local data change while signed in
+  // Debounced push to Firestore on any local data change while signed in (strictly disabled in Guest mode)
   useEffect(() => {
-    if (!dataLoaded || !user || isApplyingRemoteRef.current) return;
+    if (!dataLoaded || !user || isGuest || isApplyingRemoteRef.current) return;
 
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
     setSyncStatus('syncing');
@@ -359,7 +359,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   ]);
 
   const syncNow = async (): Promise<void> => {
-    if (!user) return;
+    if (!user || isGuest) return;
     setSyncStatus('syncing');
     try {
       const remote = await fetchCloudHealthData(user.uid);

@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system';
+import * as Updates from 'expo-updates';
 import { useHealth } from '../context/HealthContext';
 import { useAuth } from '../context/AuthContext';
 import { UserProfile } from '../types';
@@ -46,6 +47,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) =
   const [glucoseUnit, setGlucoseUnit] = useState<'mg/dL' | 'mmol/L'>(userProfile.units.glucose);
   const [weightUnit, setWeightUnit] = useState<'kg' | 'lbs'>(userProfile.units.weight);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  const handleCheckForUpdates = async () => {
+    if (Platform.OS === 'web' || !Updates.isEnabled) {
+      Alert.alert(
+        'OTA Updates',
+        'Over-the-air updates are active on EAS preview and production builds (disabled in local Metro dev mode).'
+      );
+      return;
+    }
+
+    setCheckingUpdate(true);
+    try {
+      const check = await Updates.checkForUpdateAsync();
+      if (check.isAvailable) {
+        await Updates.fetchUpdateAsync();
+        Alert.alert(
+          'Update Ready',
+          'A new version of CardioVitals Pro has been downloaded. Restart now to apply it?',
+          [
+            { text: 'Later', style: 'cancel' },
+            { text: 'Restart Now', onPress: () => Updates.reloadAsync() },
+          ]
+        );
+      } else {
+        Alert.alert('Up to Date', 'You are running the latest version of CardioVitals Pro.');
+      }
+    } catch (e: any) {
+      Alert.alert('Update Check Failed', e?.message || 'Unable to check for updates right now.');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const handleSaveProfile = () => {
     updateProfile({
@@ -206,8 +240,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) =
           <>
             <Text style={styles.bodyMuted}>
               {isConfigured
-                ? 'You are currently in Offline Guest Mode. Sign in or create a free account to automatically back up and sync your vitals across devices.'
-                : 'Currently in Offline Guest Mode. Add your Firebase keys to .env and sign in to enable real-time cloud sync.'}
+                ? 'Offline Guest Mode: No cloud account or database entry is created, and cloud sync is disabled. Sign in anytime to back up and sync across devices.'
+                : 'Offline Guest Mode: No database entry is created. Add your Firebase keys to .env and sign in to enable cloud sync.'}
             </Text>
             {onOpenAuthModal && (
               <TouchableOpacity
@@ -399,6 +433,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) =
             <Text style={[styles.actionBtnText, styles.dangerBtnText]}>Clear & Start Afresh</Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      {/* App Updates (EAS OTA) */}
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="cloud-upload-outline" size={20} color="#0284c7" />
+          <Text style={styles.cardTitle}>App Updates (OTA)</Text>
+        </View>
+        <Text style={styles.bodyMuted}>
+          Channel: {Updates.channel || 'local-dev'} · Runtime: {Updates.runtimeVersion || '1.0.0'}
+        </Text>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={handleCheckForUpdates}
+          disabled={checkingUpdate}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="download-outline" size={18} color="#0284c7" />
+          <Text style={styles.actionBtnText}>
+            {checkingUpdate ? 'Checking for Updates...' : 'Check for Over-the-Air Update'}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Clinical Guidelines Standards */}
