@@ -123,7 +123,7 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
     setReceivedHr(null);
 
     if (Platform.OS === 'web') {
-      setErrorMsg('Bluetooth medical device sync requires the iOS or Android app (Development Build).');
+      setErrorMsg('Bluetooth medical device sync requires the mobile app.');
       return;
     }
 

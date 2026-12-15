@@ -375,27 +375,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </View>
 
       {/* SECTION: Health Profile & Targets */}
-      <Text style={styles.sectionHeader}>HEALTH PROFILE & PREFERENCES</Text>
+      <Text style={styles.sectionHeader}>HEALTH PREFERENCES</Text>
       <View style={styles.groupCard}>
-        <TouchableOpacity
-          style={styles.rowItem}
-          onPress={() => openProfileEditor('personal')}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.rowIcon, { backgroundColor: '#fff1f2' }]}>
-            <Ionicons name="person-outline" size={18} color="#e11d48" />
-          </View>
-          <View style={styles.rowTextCol}>
-            <Text style={styles.rowTitle}>Personal Details</Text>
-            <Text style={styles.rowSub}>
-              {userProfile.gender.charAt(0).toUpperCase() + userProfile.gender.slice(1)} · Target {userProfile.targetWeightKg} kg
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
-        </TouchableOpacity>
-
-        <View style={styles.rowSeparator} />
-
         <TouchableOpacity
           style={styles.rowItem}
           onPress={() => openProfileEditor('targets')}
@@ -535,7 +516,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </View>
 
       <Text style={styles.footerVersion}>
-        CardioVitals Pro · v1.0.0 ({Updates.channel || 'dev'}) · com.fajostech.cardiovitals
+        CardioVitals Pro · v1.0.0 ({Updates.channel || 'dev'}) · Fajostech / Femi Adeyemi
       </Text>
 
       {/* Dedicated Profile & Targets Editor Modal */}

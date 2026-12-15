@@ -64,7 +64,7 @@ export const RemindersView: React.FC = () => {
       } else {
         Alert.alert(
           'Notifications Unavailable',
-          'Allow notification permissions on iOS or Android to receive real device alarms.'
+          'Allow notification permissions on your device to receive real alarms.'
         );
       }
     } finally {
@@ -153,7 +153,7 @@ export const RemindersView: React.FC = () => {
             {permStatus === 'granted'
               ? 'Device notifications enabled'
               : permStatus === 'web'
-              ? 'Alarms fire on iOS & Android builds'
+              ? 'Alarms fire on mobile devices'
               : 'Notifications not yet enabled'}
           </Text>
         </View>

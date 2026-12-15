@@ -79,7 +79,7 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({ type, on
             ) : null}
 
             <Text style={styles.footerText}>
-              CardioVitals Pro · Fajostech · {LEGAL_URLS.supportEmail}
+              CardioVitals Pro · {LEGAL_URLS.developerName} · {LEGAL_URLS.supportEmail}
             </Text>
           </ScrollView>
         </View>

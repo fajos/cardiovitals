@@ -224,8 +224,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const purchasePackage = async (pkg: SubscriptionPackage): Promise<boolean> => {
     if (!isConfigured || !pkg.rcPackage) {
       Alert.alert(
-        'RevenueCat Setup Needed',
-        'Add EXPO_PUBLIC_REVENUECAT_IOS_KEY and EXPO_PUBLIC_REVENUECAT_ANDROID_KEY to .env and configure your App Store / Play Store products in RevenueCat to process real purchases.'
+        'Store Billing Not Configured',
+        'Configure your RevenueCat API key and store products to process live purchases.'
       );
       return false;
     }

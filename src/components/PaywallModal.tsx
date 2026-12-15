@@ -147,7 +147,7 @@ export const PaywallModal: React.FC = () => {
           {!isConfigured && (
             <View style={styles.devNotice}>
               <Text style={styles.devNoticeText}>
-                RevenueCat keys not yet set in .env. Add EXPO_PUBLIC_REVENUECAT_IOS_KEY / ANDROID_KEY for live App Store & Google Play billing.
+                Store billing is not configured in this build yet. Add your RevenueCat API key to .env to enable live purchases.
               </Text>
               {__DEV__ && (
                 <TouchableOpacity
@@ -201,8 +201,8 @@ export const PaywallModal: React.FC = () => {
 
           <Text style={styles.autoRenewDisclosure}>
             {selectedPkg.packageType === 'LIFETIME'
-              ? 'One-time purchase charged to your App Store or Google Play account.'
-              : 'Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in Store Account Settings.'}
+              ? 'One-time purchase charged to your store account upon confirmation.'
+              : 'Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your Store Account Settings.'}
           </Text>
         </View>
 

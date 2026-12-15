@@ -4,8 +4,13 @@ export interface LegalSection {
 }
 
 export const LEGAL_URLS = {
-  privacyPolicy: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || '',
-  termsOfUse: process.env.EXPO_PUBLIC_TERMS_OF_USE_URL || '',
+  privacyPolicy:
+    process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ||
+    'https://fajos.github.io/cardiovitals/privacy.html',
+  termsOfUse:
+    process.env.EXPO_PUBLIC_TERMS_OF_USE_URL ||
+    'https://fajos.github.io/cardiovitals/terms.html',
+  developerName: 'Fajostech / Femi Adeyemi',
   supportEmail: 'support@fajostech.com',
   effectiveDate: 'December 15, 2026',
 };
@@ -13,7 +18,7 @@ export const LEGAL_URLS = {
 export const PRIVACY_POLICY_SECTIONS: LegalSection[] = [
   {
     heading: '1. Overview & Commitment to Health Privacy',
-    body: 'CardioVitals Pro ("the App"), developed by Fajostech, is designed with an offline-first privacy architecture. We respect the sensitivity of your personal health data and never sell, rent, or trade your vitals to advertisers or data brokers.',
+    body: 'CardioVitals Pro ("the App"), developed by Fajostech / Femi Adeyemi, is designed with an offline-first privacy architecture. We respect the sensitivity of your personal health data and never sell, rent, or trade your vitals to advertisers or data brokers.',
   },
   {
     heading: '2. Offline Guest Mode (Zero Cloud Collection)',
@@ -33,7 +38,7 @@ export const PRIVACY_POLICY_SECTIONS: LegalSection[] = [
   },
   {
     heading: '6. Subscriptions & Billing (RevenueCat)',
-    body: 'In-app purchases and subscriptions are processed by the Apple App Store or Google Play Store and managed via RevenueCat. We receive only anonymous/linked subscription entitlement status—we never see or store your credit card or banking details.',
+    body: 'In-app purchases and subscriptions are processed by your device’s official app store and managed via RevenueCat. We receive only anonymous or account-linked subscription entitlement status—we never see or store your payment card or banking details.',
   },
   {
     heading: '7. Your Data Rights & Deletion',
@@ -52,7 +57,7 @@ export const TERMS_OF_USE_SECTIONS: LegalSection[] = [
   },
   {
     heading: '3. Subscriptions, Free Trials & Auto-Renewal',
-    body: 'CardioVitals Pro offers optional Pro subscriptions (Monthly and Annual) and a one-time Lifetime Access purchase. Payment is charged to your Apple ID or Google Play account upon confirmation of purchase. Where offered, a 7-day free trial automatically converts to a paid subscription unless canceled at least 24 hours before the end of the trial. Subscriptions automatically renew unless auto-renew is turned off at least 24 hours before the end of the current billing period. You can manage or cancel subscriptions anytime in your App Store or Google Play Account Settings.',
+    body: 'CardioVitals Pro offers optional Pro subscriptions (Monthly and Annual) and a one-time Lifetime Access purchase. Payment is charged to your store account upon confirmation of purchase. Where offered, a 7-day free trial automatically converts to a paid subscription unless canceled at least 24 hours before the end of the trial. Subscriptions automatically renew unless auto-renew is turned off at least 24 hours before the end of the current billing period. You can manage or cancel subscriptions anytime in your Store Account Settings.',
   },
   {
     heading: '4. Accuracy of Sensors, Alarms & Third-Party Devices',
@@ -64,7 +69,7 @@ export const TERMS_OF_USE_SECTIONS: LegalSection[] = [
   },
   {
     heading: '6. Limitation of Liability',
-    body: 'To the fullest extent permitted by applicable law, Fajostech and its contributors shall not be liable for any indirect, incidental, consequential, or health-related damages arising from use or inability to use the App, reliance on wellness estimates, or missed notifications.',
+    body: 'To the fullest extent permitted by applicable law, Fajostech / Femi Adeyemi and its contributors shall not be liable for any indirect, incidental, consequential, or health-related damages arising from use or inability to use the App, reliance on wellness estimates, or missed notifications.',
   },
   {
     heading: '7. Contact Information',
