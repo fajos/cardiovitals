@@ -149,20 +149,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flex: 1,
+    minWidth: 0,
   },
   cardTitle: {
     fontSize: 14,
     fontWeight: '800',
     color: '#0f172a',
+    flexShrink: 1,
   },
   headerSub: {
     fontSize: 11,
     color: '#94a3b8',
+    flexShrink: 0,
   },
   gradeCard: {
     padding: 14,

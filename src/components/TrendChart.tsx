@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import Svg, { Rect, Line, Polyline, Circle, Text as SvgText, G } from 'react-native-svg';
 import { BloodPressureRecord } from '../types';
 import { BP_STAGES } from '../utils/healthCalculations';
@@ -12,8 +12,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
   const [selectedRecord, setSelectedRecord] = useState<BloodPressureRecord | null>(null);
 
-  const screenWidth = Dimensions.get('window').width;
-  const chartWidth = Math.min(screenWidth - 48, 550);
+  const { width: screenWidth } = useWindowDimensions();
+  const chartWidth = Math.max(240, Math.min(screenWidth - 64, 520));
   const chartHeight = 180;
   const paddingX = 35;
   const paddingY = 20;
@@ -73,7 +73,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
   return (
     <View style={styles.cardContainer}>
       <View style={styles.headerRow}>
-        <View>
+        <View style={styles.headerTitleCol}>
           <Text style={styles.cardTitle}>Blood Pressure Trends</Text>
           <Text style={styles.cardSubtitle}>Systolic & Diastolic variation</Text>
         </View>
@@ -303,6 +303,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  headerTitleCol: {
+    flexShrink: 1,
+    minWidth: 120,
   },
   cardTitle: {
     fontSize: 15,

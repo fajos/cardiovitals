@@ -145,6 +145,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 90,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 100,
+    gap: 14,
   },
 });

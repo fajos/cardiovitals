@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UniversalStorage } from '../utils/storage';
+import { syncAlarmsWithOS } from '../utils/alarmScheduler';
 import {
   BloodPressureRecord,
   HeartRateRecord,
@@ -182,6 +183,12 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     articles,
     userProfile,
   ]);
+
+  // Sync enabled alarms with native iOS / Android local notification scheduler
+  useEffect(() => {
+    if (!dataLoaded) return;
+    syncAlarmsWithOS(reminders);
+  }, [dataLoaded, reminders]);
 
   const addBPRecord = (data: Omit<BloodPressureRecord, 'id' | 'stage'>) => {
     const stageInfo = classifyBloodPressure(data.systolic, data.diastolic);

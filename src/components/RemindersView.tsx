@@ -1,12 +1,30 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch, Modal, TextInput, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Switch,
+  Modal,
+  TextInput,
+  ScrollView,
+  Alert,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHealth } from '../context/HealthContext';
 import { ReminderItem } from '../types';
+import {
+  getAlarmPermissionStatus,
+  requestAlarmPermissions,
+  scheduleTestAlarm,
+  syncAlarmsWithOS,
+} from '../utils/alarmScheduler';
 
 export const RemindersView: React.FC = () => {
   const { reminders, toggleReminder, addReminder, deleteReminder } = useHealth();
   const [showAddModal, setShowAddModal] = useState(false);
+  const [permStatus, setPermStatus] = useState<'granted' | 'denied' | 'undetermined' | 'web'>('undetermined');
+  const [testingAlarm, setTestingAlarm] = useState(false);
 
   const [type, setType] = useState<ReminderItem['type']>('bp');
   const [title, setTitle] = useState('');
@@ -16,14 +34,64 @@ export const RemindersView: React.FC = () => {
 
   const daysLabel = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+  useEffect(() => {
+    getAlarmPermissionStatus().then(setPermStatus);
+  }, []);
+
+  const handleEnablePermissions = async () => {
+    const granted = await requestAlarmPermissions();
+    const next = await getAlarmPermissionStatus();
+    setPermStatus(next);
+    if (granted) {
+      const count = await syncAlarmsWithOS(reminders);
+      Alert.alert('Alarms Active', `Notifications enabled! ${count} recurring alarm trigger(s) scheduled.`);
+    } else {
+      Alert.alert(
+        'Permission Required',
+        'Please enable notifications for CardioVitals Pro in your phone Settings so alarms can ring.'
+      );
+    }
+  };
+
+  const handleTestAlarm = async () => {
+    setTestingAlarm(true);
+    try {
+      const ok = await scheduleTestAlarm();
+      const next = await getAlarmPermissionStatus();
+      setPermStatus(next);
+      if (ok) {
+        Alert.alert('Test Alarm Scheduled', 'A real CardioVitals alarm notification will arrive in 5 seconds.');
+      } else {
+        Alert.alert(
+          'Notifications Unavailable',
+          'Allow notification permissions on iOS or Android to receive real device alarms.'
+        );
+      }
+    } finally {
+      setTestingAlarm(false);
+    }
+  };
+
+  const handleToggle = async (rem: ReminderItem) => {
+    if (!rem.enabled && permStatus !== 'granted' && permStatus !== 'web') {
+      const granted = await requestAlarmPermissions();
+      setPermStatus(granted ? 'granted' : 'denied');
+    }
+    toggleReminder(rem.id);
+  };
+
   const toggleDay = (day: number) => {
     setDaysOfWeek((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
     );
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!title.trim()) return;
+    if (permStatus !== 'granted' && permStatus !== 'web') {
+      const granted = await requestAlarmPermissions();
+      setPermStatus(granted ? 'granted' : 'denied');
+    }
     addReminder({
       type,
       title: title.trim(),
@@ -58,9 +126,9 @@ export const RemindersView: React.FC = () => {
     >
       {/* Top Header */}
       <View style={styles.headerBar}>
-        <View>
-          <Text style={styles.headerTitle}>Alarms & Reminders</Text>
-          <Text style={styles.headerSub}>Timed prompts for BP, pills & water</Text>
+        <View style={styles.headerTextCol}>
+          <Text style={styles.headerTitle} numberOfLines={1}>Alarms & Reminders</Text>
+          <Text style={styles.headerSub} numberOfLines={1}>Real device alerts for BP, pills & water</Text>
         </View>
 
         <TouchableOpacity
@@ -68,9 +136,45 @@ export const RemindersView: React.FC = () => {
           onPress={() => setShowAddModal(true)}
           activeOpacity={0.8}
         >
-          <Ionicons name="add" size={18} color="#ffffff" />
-          <Text style={styles.addBtnText}>Add Alarm</Text>
+          <Ionicons name="add" size={16} color="#ffffff" />
+          <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* Notification Permission & Test Bar */}
+      <View style={styles.statusBanner}>
+        <View style={styles.statusLeft}>
+          <Ionicons
+            name={permStatus === 'granted' ? 'notifications' : 'notifications-off-outline'}
+            size={18}
+            color={permStatus === 'granted' ? '#16a34a' : '#d97706'}
+          />
+          <Text style={styles.statusText}>
+            {permStatus === 'granted'
+              ? 'Device notifications enabled'
+              : permStatus === 'web'
+              ? 'Alarms fire on iOS & Android builds'
+              : 'Notifications not yet enabled'}
+          </Text>
+        </View>
+        {permStatus === 'granted' ? (
+          <TouchableOpacity
+            style={styles.testAlarmBtn}
+            onPress={handleTestAlarm}
+            disabled={testingAlarm}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.testAlarmBtnText}>{testingAlarm ? 'Sending...' : 'Test (5s)'}</Text>
+          </TouchableOpacity>
+        ) : permStatus !== 'web' ? (
+          <TouchableOpacity
+            style={styles.enablePermBtn}
+            onPress={handleEnablePermissions}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.enablePermBtnText}>Enable</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {/* Reminders List */}
@@ -86,11 +190,11 @@ export const RemindersView: React.FC = () => {
               </View>
 
               <View style={styles.remDetails}>
-                <View style={styles.timeTitleRow}>
-                  <Text style={styles.remTime}>{rem.time}</Text>
-                  <Text style={styles.remTitle}>{rem.title}</Text>
-                </View>
-                <Text style={styles.remRepeat}>
+                <Text style={styles.remTime}>{rem.time}</Text>
+                <Text style={styles.remTitle} numberOfLines={2}>
+                  {rem.title}
+                </Text>
+                <Text style={styles.remRepeat} numberOfLines={2}>
                   {rem.daysOfWeek.length === 7
                     ? 'Every day'
                     : rem.daysOfWeek.map((d) => daysLabel[d]).join(', ')}
@@ -102,7 +206,7 @@ export const RemindersView: React.FC = () => {
             <View style={styles.remActions}>
               <Switch
                 value={rem.enabled}
-                onValueChange={() => toggleReminder(rem.id)}
+                onValueChange={() => handleToggle(rem)}
                 trackColor={{ false: '#cbd5e1', true: '#fecdd3' }}
                 thumbColor={rem.enabled ? '#e11d48' : '#94a3b8'}
               />
@@ -110,7 +214,7 @@ export const RemindersView: React.FC = () => {
                 onPress={() => deleteReminder(rem.id)}
                 style={styles.trashBtn}
               >
-                <Ionicons name="trash-outline" size={16} color="#cbd5e1" />
+                <Ionicons name="trash-outline" size={16} color="#94a3b8" />
               </TouchableOpacity>
             </View>
           </View>
@@ -218,13 +322,18 @@ const styles = StyleSheet.create({
   },
   headerBar: {
     backgroundColor: '#ffffff',
-    borderRadius: 24,
-    padding: 16,
+    borderRadius: 20,
+    padding: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#f1f5f9',
+    gap: 10,
+  },
+  headerTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   headerTitle: {
     fontSize: 16,
@@ -241,17 +350,71 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#e11d48',
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 12,
     gap: 4,
+    flexShrink: 0,
   },
   addBtnText: {
     color: '#ffffff',
     fontSize: 12,
     fontWeight: '700',
   },
-  remindersList: {
+  statusBanner: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
     gap: 8,
+  },
+  statusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
+    flexShrink: 1,
+  },
+  testAlarmBtn: {
+    backgroundColor: '#f0f9ff',
+    borderWidth: 1,
+    borderColor: '#bae6fd',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    flexShrink: 0,
+  },
+  testAlarmBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0284c7',
+  },
+  enablePermBtn: {
+    backgroundColor: '#fef3c7',
+    borderWidth: 1,
+    borderColor: '#fcd34d',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    flexShrink: 0,
+  },
+  enablePermBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#b45309',
+  },
+  remindersList: {
+    gap: 10,
   },
   remCard: {
     backgroundColor: '#ffffff',
@@ -261,7 +424,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
+    gap: 10,
   },
   remCardDisabled: {
     opacity: 0.6,
@@ -271,6 +435,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+    minWidth: 0,
   },
   iconCircle: {
     width: 36,
@@ -279,14 +444,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff1f2',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   remDetails: {
     flex: 1,
-  },
-  timeTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
+    minWidth: 0,
   },
   remTime: {
     fontSize: 16,
@@ -294,19 +456,22 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   remTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     color: '#334155',
+    marginTop: 1,
   },
   remRepeat: {
-    fontSize: 10,
+    fontSize: 10.5,
     color: '#94a3b8',
     marginTop: 2,
+    lineHeight: 14,
   },
   remActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   trashBtn: {
     padding: 4,
