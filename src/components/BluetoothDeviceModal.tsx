@@ -34,11 +34,55 @@ interface DiscoveredDevice {
   raw: any;
 }
 
+const KNOWN_MEDICAL_NAME_PATTERNS = [
+  'omron',
+  'hem-',
+  'blesmart',
+  'beurer',
+  'a&d',
+  'ua-651',
+  'ua-652',
+  'ua-1200',
+  'qardio',
+  'withings',
+  'bpm',
+  'ihealth',
+  'microlife',
+  'rossmax',
+  'yuwell',
+  'polar',
+  'garmin',
+  'wahoo',
+  'coospo',
+  'hrm',
+  'heart',
+  'pulse',
+  'blood',
+  'cuff',
+  'bp ',
+  'bp-',
+  'bp_',
+];
+
+function isLikelyMedicalMonitor(device: any): boolean {
+  const serviceUUIDs: string[] = Array.isArray(device?.serviceUUIDs) ? device.serviceUUIDs : [];
+  const hasMedicalService = serviceUUIDs.some((u) => {
+    const lower = String(u).toLowerCase();
+    return lower.includes('1810') || lower.includes('180d');
+  });
+  if (hasMedicalService) return true;
+
+  const rawName = String(device?.name || device?.localName || '').toLowerCase();
+  if (!rawName) return false;
+  return KNOWN_MEDICAL_NAME_PATTERNS.some((p) => rawName.includes(p));
+}
+
 export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onClose }) => {
   const { colors, isDark } = useTheme();
   const { addBPRecord, addHRRecord } = useHealth();
 
   const [scanning, setScanning] = useState(false);
+  const [showAllBle, setShowAllBle] = useState(false);
   const [connectingId, setConnectingId] = useState<string | null>(null);
   const [connectedDevice, setConnectedDevice] = useState<DiscoveredDevice | null>(null);
   const [devices, setDevices] = useState<DiscoveredDevice[]>([]);
@@ -51,6 +95,9 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
 
   const bleManagerRef = useRef<any>(null);
   const subscriptionsRef = useRef<any[]>([]);
+  const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showAllBleRef = useRef(false);
+  showAllBleRef.current = showAllBle;
 
   const getBleManager = () => {
     if (Platform.OS === 'web') return null;
@@ -69,6 +116,10 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
 
   const cleanupBle = async () => {
     try {
+      if (scanTimerRef.current) {
+        clearTimeout(scanTimerRef.current);
+        scanTimerRef.current = null;
+      }
       subscriptionsRef.current.forEach((s) => s?.remove?.());
       subscriptionsRef.current = [];
       if (bleManagerRef.current) {
@@ -180,11 +231,37 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
     }
 
     setScanning(true);
-    setStatusMessage('Scanning for Blood Pressure Cuffs (0x1810) & Heart Rate Monitors (0x180D)...');
+    setStatusMessage(
+      showAllBle
+        ? 'Scanning all nearby Bluetooth LE devices...'
+        : 'Scanning for Blood Pressure Cuffs (0x1810) & Heart Rate Monitors (0x180D)...'
+    );
 
+    // 1. First check if any BP or HR monitor is already connected to iOS/Android
     try {
+      const alreadyConnected = await manager.connectedDevices([
+        BLE_BLOOD_PRESSURE_SERVICE,
+        BLE_HEART_RATE_SERVICE,
+      ]);
+      if (Array.isArray(alreadyConnected) && alreadyConnected.length > 0) {
+        setDevices(
+          alreadyConnected.map((d: any) => ({
+            id: d.id,
+            name: d.name || d.localName || 'Connected BLE Monitor',
+            rssi: d.rssi ?? null,
+            raw: d,
+          }))
+        );
+      }
+    } catch {
+      // ignore connectedDevices lookup failures
+    }
+
+    // 2. Broad BLE scan (null UUID filter) so cuffs that only advertise their name (e.g. Omron/Beurer) are discovered
+    try {
+      let discoveredCount = 0;
       manager.startDeviceScan(
-        [BLE_BLOOD_PRESSURE_SERVICE, BLE_HEART_RATE_SERVICE],
+        null,
         { allowDuplicates: false },
         (error: any, device: any) => {
           if (error) {
@@ -192,31 +269,42 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
             setErrorMsg(error.message || 'Bluetooth scan error. Make sure Bluetooth is turned ON.');
             return;
           }
-          if (device) {
-            setDevices((prev) => {
-              if (prev.some((d) => d.id === device.id)) return prev;
-              return [
-                ...prev,
-                {
-                  id: device.id,
-                  name: device.name || device.localName || 'BLE Medical Monitor',
-                  rssi: device.rssi ?? null,
-                  raw: device,
-                },
-              ];
-            });
-          }
+          if (!device) return;
+          const displayName = device.name || device.localName;
+          const matchesMedical = isLikelyMedicalMonitor(device);
+          if (!showAllBleRef.current && !matchesMedical) return;
+          if (showAllBleRef.current && !displayName && !matchesMedical) return;
+
+          discoveredCount += 1;
+          setDevices((prev) => {
+            if (prev.some((d) => d.id === device.id)) return prev;
+            return [
+              ...prev,
+              {
+                id: device.id,
+                name: displayName || 'BLE Medical Monitor',
+                rssi: device.rssi ?? null,
+                raw: device,
+              },
+            ];
+          });
         }
       );
 
       // Stop scan automatically after 15 seconds
-      setTimeout(() => {
+      if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+      scanTimerRef.current = setTimeout(() => {
         try {
           manager.stopDeviceScan();
         } catch {
           // ignore
         }
         setScanning(false);
+        if (discoveredCount === 0) {
+          setStatusMessage(
+            'No monitors found. Make sure your cuff is awake or in Bluetooth pairing mode, or enable "Show all nearby Bluetooth LE devices" below.'
+          );
+        }
       }, 15000);
     } catch (e: any) {
       setScanning(false);
@@ -229,6 +317,10 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
     if (!manager) return;
 
     try {
+      if (scanTimerRef.current) {
+        clearTimeout(scanTimerRef.current);
+        scanTimerRef.current = null;
+      }
       manager.stopDeviceScan();
       setScanning(false);
       setConnectingId(item.id);
@@ -239,15 +331,19 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
       await device.discoverAllServicesAndCharacteristics();
       setConnectedDevice({ ...item, raw: device });
       setConnectingId(null);
-      setStatusMessage(`Connected to ${item.name}. Start a measurement on your device to receive live data.`);
 
       const services = await device.services();
+      let subscribedCount = 0;
+
       for (const svc of services) {
         const uuid = svc.uuid.toLowerCase();
         if (uuid.includes('1810')) {
+          const chars = await svc.characteristics();
+          const bpChar = chars.find((c: any) => c.uuid.toLowerCase().includes('2a35'));
+          const charUuid = bpChar ? bpChar.uuid : BLE_BLOOD_PRESSURE_MEASUREMENT;
           const sub = device.monitorCharacteristicForService(
             svc.uuid,
-            BLE_BLOOD_PRESSURE_MEASUREMENT,
+            charUuid,
             (err: any, char: any) => {
               if (err || !char?.value) return;
               const parsed = parseBleBloodPressure(char.value);
@@ -258,12 +354,16 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
             }
           );
           subscriptionsRef.current.push(sub);
+          subscribedCount += 1;
         }
 
         if (uuid.includes('180d')) {
+          const chars = await svc.characteristics();
+          const hrChar = chars.find((c: any) => c.uuid.toLowerCase().includes('2a37'));
+          const charUuid = hrChar ? hrChar.uuid : BLE_HEART_RATE_MEASUREMENT;
           const sub = device.monitorCharacteristicForService(
             svc.uuid,
-            BLE_HEART_RATE_MEASUREMENT,
+            charUuid,
             (err: any, char: any) => {
               if (err || !char?.value) return;
               const bpm = parseBleHeartRate(char.value);
@@ -274,7 +374,18 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
             }
           );
           subscriptionsRef.current.push(sub);
+          subscribedCount += 1;
         }
+      }
+
+      if (subscribedCount > 0) {
+        setStatusMessage(
+          `Connected to ${item.name}. Start a measurement on your device to receive live data.`
+        );
+      } else {
+        setStatusMessage(
+          `Connected to ${item.name}, but it does not expose standard Blood Pressure (0x1810) or Heart Rate (0x180D) GATT services.`
+        );
       }
     } catch (e: any) {
       setConnectingId(null);
@@ -379,21 +490,41 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
 
             {/* Scan Button */}
             {!connectedDevice && (
-              <TouchableOpacity
-                style={[styles.scanBtn, scanning && styles.scanBtnDisabled]}
-                onPress={handleStartScan}
-                disabled={scanning}
-                activeOpacity={0.8}
-              >
-                {scanning ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Ionicons name="search" size={18} color="#ffffff" />
-                )}
-                <Text style={styles.scanBtnText}>
-                  {scanning ? 'Scanning Nearby Monitors...' : 'Scan for BLE Monitors'}
-                </Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  style={[styles.scanBtn, scanning && styles.scanBtnDisabled]}
+                  onPress={handleStartScan}
+                  disabled={scanning}
+                  activeOpacity={0.8}
+                >
+                  {scanning ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Ionicons name="search" size={18} color="#ffffff" />
+                  )}
+                  <Text style={styles.scanBtnText}>
+                    {scanning ? 'Scanning Nearby Monitors...' : 'Scan for BLE Monitors'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterToggleBtn,
+                    { backgroundColor: colors.cardAlt, borderColor: colors.border },
+                  ]}
+                  onPress={() => setShowAllBle((v) => !v)}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons
+                    name={showAllBle ? 'checkbox' : 'square-outline'}
+                    size={16}
+                    color={showAllBle ? '#0284c7' : colors.textMuted}
+                  />
+                  <Text style={[styles.filterToggleText, { color: colors.textSecondary }]}>
+                    Show all nearby Bluetooth LE devices (for unlisted brands)
+                  </Text>
+                </TouchableOpacity>
+              </>
             )}
 
             {/* Discovered Devices List */}
@@ -580,6 +711,21 @@ const styles = StyleSheet.create({
   },
   scanBtnDisabled: {
     opacity: 0.75,
+  },
+  filterToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  filterToggleText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    flex: 1,
   },
   scanBtnText: {
     color: '#ffffff',
