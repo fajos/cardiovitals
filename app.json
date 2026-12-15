@@ -6,10 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "backgroundColor": "#e11d48",
-      "resizeMode": "contain"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fajostech.cardiovitals",
@@ -34,7 +30,7 @@
     "updates": {
       "url": "https://u.expo.dev/2b4649ed-14ef-45b4-9f60-f16ede9fd925",
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 2500
     },
     "plugins": [
       "expo-font",
@@ -42,6 +38,15 @@
       "expo-sharing",
       "expo-status-bar",
       "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#e11d48",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ],
       [
         "expo-camera",
         {
