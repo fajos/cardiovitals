@@ -201,8 +201,8 @@ export const PaywallModal: React.FC = () => {
 
           <Text style={styles.autoRenewDisclosure}>
             {selectedPkg.packageType === 'LIFETIME'
-              ? 'One-time purchase charged to your store account upon confirmation.'
-              : 'Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your Store Account Settings.'}
+              ? 'No account required. One-time purchase charged to your store account upon confirmation.'
+              : 'No account required. Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your Store Account Settings.'}
           </Text>
         </View>
 

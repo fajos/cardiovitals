@@ -7,9 +7,13 @@ import {
   signOut as firebaseSignOut,
   sendPasswordResetEmail,
   updateProfile as firebaseUpdateProfile,
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../config/firebase';
 import { UniversalStorage } from '../utils/storage';
+import { deleteAllUserCloudData } from '../utils/cloudSync';
 
 const GUEST_MODE_KEY = '@cardiovitals_pro_guest_mode_v1';
 
@@ -22,6 +26,10 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<boolean>;
   signUp: (email: string, password: string, displayName: string) => Promise<boolean>;
   signOut: () => Promise<void>;
+  deleteAccount: (
+    password?: string,
+    caregiverShareCode?: string | null
+  ) => Promise<{ ok: boolean; requiresReauth?: boolean; error?: string }>;
   resetPassword: (email: string) => Promise<boolean>;
   continueAsGuest: () => Promise<void>;
   clearError: () => void;
@@ -143,6 +151,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsGuest(false);
   };
 
+  const deleteAccount = async (
+    password?: string,
+    caregiverShareCode?: string | null
+  ): Promise<{ ok: boolean; requiresReauth?: boolean; error?: string }> => {
+    setAuthError(null);
+    if (!isFirebaseConfigured || !auth || !auth.currentUser) {
+      return { ok: false, error: 'No signed-in account found.' };
+    }
+
+    const currentUser = auth.currentUser;
+    try {
+      // Re-authenticate if password was supplied
+      if (password && currentUser.email) {
+        const cred = EmailAuthProvider.credential(currentUser.email, password);
+        await reauthenticateWithCredential(currentUser, cred);
+      }
+
+      // 1. Delete all Firestore cloud records + caregiver share snapshot while still authenticated
+      await deleteAllUserCloudData(currentUser.uid, caregiverShareCode);
+
+      // 2. Permanently delete Firebase Authentication account
+      await deleteUser(currentUser);
+
+      // 3. Clear local device storage & reset auth state
+      await UniversalStorage.clear();
+      setUser(null);
+      setIsGuest(false);
+      return { ok: true };
+    } catch (e: any) {
+      if (e?.code === 'auth/requires-recent-login') {
+        return {
+          ok: false,
+          requiresReauth: true,
+          error: 'For your security, please enter your password to confirm account deletion.',
+        };
+      }
+      const msg = mapFirebaseError(e);
+      setAuthError(msg);
+      return { ok: false, error: msg };
+    }
+  };
+
   const resetPassword = async (email: string): Promise<boolean> => {
     setAuthError(null);
     if (!isFirebaseConfigured || !auth) {
@@ -177,6 +227,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signIn,
         signUp,
         signOut,
+        deleteAccount,
         resetPassword,
         continueAsGuest,
         clearError,

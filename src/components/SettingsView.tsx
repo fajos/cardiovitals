@@ -8,6 +8,8 @@ import {
   Alert,
   Modal,
   Platform,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -40,7 +42,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     lastSyncedAt,
     syncNow,
   } = useHealth();
-  const { user, signOut, isConfigured } = useAuth();
+  const { user, signOut, deleteAccount, isConfigured } = useAuth();
   const { isPro, openPaywall } = useSubscription();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -48,6 +50,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [standardsModalOpen, setStandardsModalOpen] = useState(false);
   const [disclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
 
@@ -148,6 +154,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
     ]);
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    setDeleteError(null);
+    setDeletingAccount(true);
+    try {
+      const res = await deleteAccount(deletePassword.trim() || undefined, caregiverShareCode);
+      if (res.ok) {
+        resetToDefaultData();
+        setDeletePassword('');
+        setDeleteModalOpen(false);
+        Alert.alert(
+          'Account Deleted',
+          'Your account, cloud health records, and any caregiver share codes have been permanently deleted.'
+        );
+      } else {
+        setDeleteError(res.error || 'Unable to delete account.');
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   return (
@@ -342,11 +369,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <View style={styles.rowSeparator} />
 
             <TouchableOpacity style={styles.rowItem} onPress={handleSignOut} activeOpacity={0.7}>
-              <View style={[styles.rowIcon, { backgroundColor: '#fef2f2' }]}>
-                <Ionicons name="log-out-outline" size={18} color="#dc2626" />
+              <View style={[styles.rowIcon, { backgroundColor: '#f1f5f9' }]}>
+                <Ionicons name="log-out-outline" size={18} color="#475569" />
               </View>
               <View style={styles.rowTextCol}>
-                <Text style={[styles.rowTitle, styles.destructiveText]}>Sign Out</Text>
+                <Text style={styles.rowTitle}>Sign Out</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+            </TouchableOpacity>
+
+            <View style={styles.rowSeparator} />
+
+            <TouchableOpacity
+              style={styles.rowItem}
+              onPress={() => {
+                setDeleteError(null);
+                setDeletePassword('');
+                setDeleteModalOpen(true);
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.rowIcon, { backgroundColor: '#fef2f2' }]}>
+                <Ionicons name="person-remove-outline" size={18} color="#dc2626" />
+              </View>
+              <View style={styles.rowTextCol}>
+                <Text style={[styles.rowTitle, styles.destructiveText]}>Delete Account</Text>
+                <Text style={styles.rowSub}>Permanently erase cloud records & login</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
             </TouchableOpacity>
@@ -529,6 +577,65 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Privacy Policy & Terms of Use Modal */}
       <LegalDocumentModal type={legalDoc} onClose={() => setLegalDoc(null)} />
+
+      {/* Permanent Account Deletion Modal */}
+      <Modal
+        visible={deleteModalOpen}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => !deletingAccount && setDeleteModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.infoSheet}>
+            <View style={styles.sheetHeader}>
+              <View style={styles.sheetTitleRow}>
+                <Ionicons name="warning" size={20} color="#dc2626" />
+                <Text style={styles.sheetTitle}>Delete Account Permanently</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => !deletingAccount && setDeleteModalOpen(false)}
+                style={styles.sheetCloseBtn}
+              >
+                <Ionicons name="close" size={20} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.sheetBody}>
+              <View style={styles.emergencyBox}>
+                <Text style={styles.emergencyTitle}>This action cannot be undone</Text>
+                <Text style={styles.emergencyText}>
+                  Deleting your account permanently removes your authentication login, all synced cloud vitals, medications, and active Caregiver Share Codes from our database, and clears local device data. Active store subscriptions must still be canceled in your Store Account Settings.
+                </Text>
+              </View>
+
+              {deleteError && <Text style={styles.deleteErrText}>{deleteError}</Text>}
+
+              <Text style={styles.deleteInputLabel}>Password (required for security confirmation)</Text>
+              <TextInput
+                style={styles.deleteInput}
+                placeholder="Enter your account password"
+                placeholderTextColor="#94a3b8"
+                secureTextEntry
+                value={deletePassword}
+                onChangeText={setDeletePassword}
+                autoCapitalize="none"
+              />
+
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, deletingAccount && { opacity: 0.7 }]}
+                onPress={handleConfirmDeleteAccount}
+                disabled={deletingAccount}
+                activeOpacity={0.85}
+              >
+                {deletingAccount ? (
+                  <ActivityIndicator color="#ffffff" size="small" />
+                ) : (
+                  <Text style={styles.deleteConfirmText}>Permanently Delete My Account</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Clinical Reference Standards Modal */}
       <Modal
@@ -924,5 +1031,38 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#475569',
     lineHeight: 19,
+  },
+  deleteErrText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#dc2626',
+  },
+  deleteInputLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748b',
+    textTransform: 'uppercase',
+  },
+  deleteInput: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 11,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: '#0f172a',
+  },
+  deleteConfirmBtn: {
+    backgroundColor: '#dc2626',
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteConfirmText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

@@ -156,3 +156,41 @@ export async function fetchCaregiverSnapshot(code: string): Promise<CaregiverSha
   if (!snap.exists()) return null;
   return snap.data() as CaregiverShareSnapshot;
 }
+
+/**
+ * Permanently deletes all cloud health records and any active caregiver share
+ * owned by the authenticated user from Cloud Firestore.
+ */
+export async function deleteAllUserCloudData(
+  uid: string,
+  knownShareCode?: string | null
+): Promise<void> {
+  if (!isFirebaseConfigured || !db || !uid) return;
+
+  const healthRef = getUserHealthDocRef(uid);
+  let shareCode = knownShareCode || null;
+
+  if (healthRef) {
+    try {
+      const snap = await getDoc(healthRef);
+      if (snap.exists()) {
+        const data = snap.data() as Partial<CloudHealthPayload>;
+        if (!shareCode && data.caregiverShareCode) {
+          shareCode = data.caregiverShareCode;
+        }
+      }
+    } catch {
+      // Proceed with deletion even if read fails
+    }
+
+    if (shareCode) {
+      try {
+        await deleteDoc(doc(db, 'caregiver_shares', shareCode.toUpperCase()));
+      } catch {
+        // Ignore if already deleted
+      }
+    }
+
+    await deleteDoc(healthRef);
+  }
+}
