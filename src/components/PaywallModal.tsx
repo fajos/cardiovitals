@@ -151,24 +151,22 @@ export const PaywallModal: React.FC = () => {
             })}
           </View>
 
-          {!isConfigured && (
+          {!isConfigured && __DEV__ && (
             <View style={styles.devNotice}>
               <Text style={styles.devNoticeText}>
-                Store billing is not configured in this build yet. Add your RevenueCat API key to .env to enable live purchases.
+                DEV: Store billing key not active in this local environment.
               </Text>
-              {__DEV__ && (
-                <TouchableOpacity
-                  style={styles.devToggleBtn}
-                  onPress={() => {
-                    devTogglePro();
-                    closePaywall();
-                  }}
-                >
-                  <Text style={styles.devToggleBtnText}>
-                    {isPro ? 'DEV: Switch to Free Mode' : 'DEV: Preview Pro Unlocked'}
-                  </Text>
-                </TouchableOpacity>
-              )}
+              <TouchableOpacity
+                style={styles.devToggleBtn}
+                onPress={() => {
+                  devTogglePro();
+                  closePaywall();
+                }}
+              >
+                <Text style={styles.devToggleBtnText}>
+                  {isPro ? 'DEV: Switch to Free Mode' : 'DEV: Preview Pro Unlocked'}
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
         </ScrollView>

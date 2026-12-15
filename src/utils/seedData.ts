@@ -15,7 +15,7 @@ import {
 import { classifyBloodPressure } from './healthCalculations';
 
 export const DEFAULT_USER_PROFILE: UserProfile = {
-  name: 'Alex Morgan',
+  name: 'Guest User',
   age: 42,
   gender: 'male',
   heightCm: 178,

@@ -244,7 +244,7 @@ export const PPGHeartRateModal: React.FC<PPGHeartRateModalProps> = ({ onClose, o
 
     if (!isNativePpgAvailable()) {
       setSensorError(
-        'Native optical PPG module requires a Development Build (not Expo Go). Rebuild with EAS Development Build, or switch to Manual Tap Pulse.'
+        'Optical rear-camera PPG sensor is not available on this device. Please switch to Manual Tap Pulse.'
       );
       return;
     }

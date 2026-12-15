@@ -129,7 +129,7 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
 
     const manager = getBleManager();
     if (!manager) {
-      setErrorMsg('Bluetooth native module requires a Development Build (not Expo Go).');
+      setErrorMsg('Bluetooth hardware is not available on this device.');
       return;
     }
 
@@ -137,6 +137,44 @@ export const BluetoothDeviceModal: React.FC<BluetoothDeviceModalProps> = ({ onCl
     if (!permitted) {
       setErrorMsg('Bluetooth and Location permissions are required to discover nearby monitors.');
       return;
+    }
+
+    // Wait briefly for CoreBluetooth / Android BLE adapter to reach PoweredOn state
+    try {
+      const bleState: string = await new Promise((resolve) => {
+        let settled = false;
+        const done = (st: string) => {
+          if (!settled) {
+            settled = true;
+            resolve(st);
+          }
+        };
+        const sub = manager.onStateChange((state: string) => {
+          if (state !== 'Unknown' && state !== 'Resetting') {
+            sub?.remove?.();
+            done(state);
+          }
+        }, true);
+        setTimeout(() => {
+          sub?.remove?.();
+          done('Timeout');
+        }, 3000);
+      });
+
+      if (bleState === 'PoweredOff') {
+        setErrorMsg('Bluetooth is turned OFF. Please enable Bluetooth in your device settings and try again.');
+        return;
+      }
+      if (bleState === 'Unauthorized') {
+        setErrorMsg('Bluetooth permission was denied. Enable Bluetooth access for CardioVitals Pro in Settings.');
+        return;
+      }
+      if (bleState === 'Unsupported') {
+        setErrorMsg('Bluetooth Low Energy (BLE) is not supported on this device.');
+        return;
+      }
+    } catch {
+      // Proceed to scan attempt if state query fails
     }
 
     setScanning(true);

@@ -50,7 +50,9 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "CardioVitals Pro uses your rear camera and LED flash to optically measure your fingertip pulse (PPG)."
+          "cameraPermission": "CardioVitals Pro uses your rear camera and LED flash to scan food barcodes and estimate fingertip pulse (PPG).",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       [

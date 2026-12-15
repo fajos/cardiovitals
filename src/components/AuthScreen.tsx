@@ -162,7 +162,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
                   <Ionicons name="person-outline" size={18} color="#94a3b8" />
                   <TextInput
                     style={styles.input}
-                    placeholder="e.g. Dr. Alex Mercer"
+                    placeholder="Enter your full name"
                     placeholderTextColor="#94a3b8"
                     value={name}
                     onChangeText={setName}
