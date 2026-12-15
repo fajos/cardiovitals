@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { LegalDocumentModal } from './LegalDocumentModal';
 
 interface AuthScreenProps {
   isModal?: boolean;
@@ -30,6 +31,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
 
   const switchMode = (next: 'login' | 'signup' | 'reset') => {
     clearError();
@@ -272,8 +274,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ isModal = false, onClose
           <Text style={styles.privacyFoot}>
             Guest mode stays 100% offline on this device — no cloud account or database entry is created, and cloud sync is disabled until you sign in.
           </Text>
+
+          <View style={styles.legalLinksRow}>
+            <TouchableOpacity onPress={() => setLegalDoc('terms')}>
+              <Text style={styles.legalLinkText}>Terms of Use</Text>
+            </TouchableOpacity>
+            <Text style={styles.legalSep}>·</Text>
+            <TouchableOpacity onPress={() => setLegalDoc('privacy')}>
+              <Text style={styles.legalLinkText}>Privacy Policy</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <LegalDocumentModal type={legalDoc} onClose={() => setLegalDoc(null)} />
     </SafeAreaView>
   );
 };
@@ -549,5 +563,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 14,
     lineHeight: 16,
+  },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  legalLinkText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#475569',
+    textDecorationLine: 'underline',
+  },
+  legalSep: {
+    color: '#94a3b8',
   },
 });

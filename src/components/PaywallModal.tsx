@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useSubscription, SubscriptionPackage } from '../context/SubscriptionContext';
+import { LegalDocumentModal } from './LegalDocumentModal';
 
 const PRO_BENEFITS = [
   {
@@ -65,6 +66,7 @@ export const PaywallModal: React.FC = () => {
   } = useSubscription();
 
   const [selectedId, setSelectedId] = useState<string>(packages[0]?.identifier || '$rc_annual');
+  const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
 
   if (!paywallVisible) return null;
 
@@ -188,9 +190,23 @@ export const PaywallModal: React.FC = () => {
               <Text style={styles.restoreText}>Restore Purchases</Text>
             </TouchableOpacity>
             <Text style={styles.dotSep}>·</Text>
-            <Text style={styles.legalTiny}>Cancel anytime in App Store / Play Store</Text>
+            <TouchableOpacity onPress={() => setLegalDoc('terms')}>
+              <Text style={styles.legalLink}>Terms of Use</Text>
+            </TouchableOpacity>
+            <Text style={styles.dotSep}>·</Text>
+            <TouchableOpacity onPress={() => setLegalDoc('privacy')}>
+              <Text style={styles.legalLink}>Privacy Policy</Text>
+            </TouchableOpacity>
           </View>
+
+          <Text style={styles.autoRenewDisclosure}>
+            {selectedPkg.packageType === 'LIFETIME'
+              ? 'One-time purchase charged to your App Store or Google Play account.'
+              : 'Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in Store Account Settings.'}
+          </Text>
         </View>
+
+        <LegalDocumentModal type={legalDoc} onClose={() => setLegalDoc(null)} />
       </SafeAreaView>
     </Modal>
   );
@@ -411,11 +427,20 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0284c7',
   },
+  legalLink: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#475569',
+    textDecorationLine: 'underline',
+  },
   dotSep: {
     color: '#94a3b8',
   },
-  legalTiny: {
-    fontSize: 10.5,
+  autoRenewDisclosure: {
+    fontSize: 10,
     color: '#94a3b8',
+    textAlign: 'center',
+    marginTop: 8,
+    lineHeight: 14,
   },
 });

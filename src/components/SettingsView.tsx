@@ -17,6 +17,7 @@ import { useHealth } from '../context/HealthContext';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { ProfileEditModal } from './ProfileEditModal';
+import { LegalDocumentModal } from './LegalDocumentModal';
 
 interface SettingsViewProps {
   onOpenAuthModal?: () => void;
@@ -46,6 +47,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [profileModalSection, setProfileModalSection] = useState<'personal' | 'targets'>('personal');
   const [standardsModalOpen, setStandardsModalOpen] = useState(false);
   const [disclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
 
@@ -496,6 +498,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </View>
           <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
         </TouchableOpacity>
+
+        <View style={styles.rowSeparator} />
+
+        <TouchableOpacity
+          style={styles.rowItem}
+          onPress={() => setLegalDoc('privacy')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.rowIcon, { backgroundColor: '#f0f9ff' }]}>
+            <Ionicons name="lock-closed-outline" size={18} color="#0284c7" />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={styles.rowTitle}>Privacy Policy</Text>
+            <Text style={styles.rowSub}>Offline privacy, Firebase sync & sensor handling</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+        </TouchableOpacity>
+
+        <View style={styles.rowSeparator} />
+
+        <TouchableOpacity
+          style={styles.rowItem}
+          onPress={() => setLegalDoc('terms')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.rowIcon, { backgroundColor: '#f8fafc' }]}>
+            <Ionicons name="document-text-outline" size={18} color="#475569" />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={styles.rowTitle}>Terms of Use (EULA)</Text>
+            <Text style={styles.rowSub}>Subscription billing, trials & usage terms</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+        </TouchableOpacity>
       </View>
 
       <Text style={styles.footerVersion}>
@@ -509,6 +545,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         onClose={() => setProfileModalOpen(false)}
         onSaved={handleProfileSaved}
       />
+
+      {/* Privacy Policy & Terms of Use Modal */}
+      <LegalDocumentModal type={legalDoc} onClose={() => setLegalDoc(null)} />
 
       {/* Clinical Reference Standards Modal */}
       <Modal
