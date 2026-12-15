@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Updates from 'expo-updates';
 import { useHealth } from '../context/HealthContext';
 import { useAuth } from '../context/AuthContext';
