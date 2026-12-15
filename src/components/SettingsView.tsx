@@ -470,7 +470,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </Text>
           </View>
           <View style={[styles.themeSwitcher, { backgroundColor: colors.pillBg }]}>
-            {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => {
+            {(['light', 'dark', 'system'] as ThemeMode[]).map((m) => {
               const active = themeMode === m;
               return (
                 <TouchableOpacity
