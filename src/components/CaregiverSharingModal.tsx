@@ -135,7 +135,8 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
   const handleShareCodeText = async () => {
     if (!caregiverShareCode) return;
     await Share.share({
-      message: `Track my latest blood pressure in CardioVitals Pro using Caregiver Code: ${caregiverShareCode}`,
+      title: 'CardioVitals Pro Caregiver Code',
+      message: caregiverShareCode,
     });
   };
 
@@ -247,8 +248,10 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
                   </View>
                 ) : caregiverShareCode ? (
                   <View style={[styles.codeCard, { backgroundColor: colors.cardAlt, borderColor: colors.border }]}>
-                    <Text style={[styles.codeLabel, { color: colors.textFaint }]}>ACTIVE CAREGIVER CODE</Text>
-                    <Text style={[styles.codeDigits, { color: colors.text }]}>{caregiverShareCode}</Text>
+                    <Text style={[styles.codeLabel, { color: colors.textFaint }]}>ACTIVE CAREGIVER CODE (HOLD TO COPY)</Text>
+                    <Text selectable={true} style={[styles.codeDigits, { color: colors.text }]}>
+                      {caregiverShareCode}
+                    </Text>
                     <Text style={[styles.codeHint, { color: colors.textMuted }]}>
                       Share this 6-character code with a family member or physician so they can view your latest blood pressure & medication adherence.
                     </Text>
@@ -312,9 +315,12 @@ export const CaregiverSharingModal: React.FC<CaregiverSharingModalProps> = ({
                     placeholder="Enter 6-char code (e.g. A7K9P2)"
                     placeholderTextColor={colors.textFaint}
                     value={lookupCode}
-                    onChangeText={setLookupCode}
+                    onChangeText={(txt) => {
+                      const cleaned = txt.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+                      setLookupCode(cleaned);
+                    }}
                     autoCapitalize="characters"
-                    maxLength={6}
+                    autoCorrect={false}
                   />
                   <TouchableOpacity style={styles.lookupBtn} onPress={handleLookup} disabled={busy}>
                     {busy ? (
