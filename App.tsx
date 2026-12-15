@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView,
   StyleSheet,
   View,
   ScrollView,
-  Platform,
-  StatusBar as RNStatusBar,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { HealthProvider, useHealth } from './src/context/HealthContext';
 import { Header } from './src/components/Header';
@@ -43,7 +41,7 @@ function MainApp() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
       
       {/* Top Application Header */}
@@ -126,9 +124,11 @@ function MainApp() {
 
 export default function App() {
   return (
-    <HealthProvider>
-      <MainApp />
-    </HealthProvider>
+    <SafeAreaProvider>
+      <HealthProvider>
+        <MainApp />
+      </HealthProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -136,7 +136,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#ffffff',
-    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0,
   },
   content: {
     flex: 1,
