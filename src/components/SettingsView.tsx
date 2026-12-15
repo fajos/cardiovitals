@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
-import * as FileSystem from 'expo-file-system/legacy';
+import { File, Paths } from 'expo-file-system';
 import * as Updates from 'expo-updates';
 import { useHealth } from '../context/HealthContext';
 import { useAuth } from '../context/AuthContext';
@@ -113,21 +113,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       const json = await exportBackupJson();
       const fileName = `CardioVitals_Backup_${new Date().toISOString().split('T')[0]}.json`;
-      const docDir = (FileSystem as any).documentDirectory || (FileSystem as any).cacheDirectory;
-      const fileUri = `${docDir}${fileName}`;
-
-      await FileSystem.writeAsStringAsync(fileUri, json, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
+      const file = new File(Paths.cache, fileName);
+      file.create({ overwrite: true });
+      await file.write(json);
 
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(fileUri, {
+        await Sharing.shareAsync(file.uri, {
           mimeType: 'application/json',
           dialogTitle: 'Export CardioVitals Pro Backup',
           UTI: 'public.json',
         });
       } else {
-        Alert.alert('Backup Generated', `Backup file saved locally:\n${fileUri}`);
+        Alert.alert('Backup Generated', `Backup file saved locally:\n${file.uri}`);
       }
     } catch (e: any) {
       Alert.alert('Export Failed', e.message || 'Unable to export backup file.');

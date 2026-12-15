@@ -7,7 +7,7 @@ import {
   HRContext,
   BloodPressureRecord,
 } from '../types';
-import * as FileSystem from 'expo-file-system/legacy';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert, Platform } from 'react-native';
 
@@ -278,20 +278,17 @@ export async function exportRecordsToCSVNative(records: BloodPressureRecord[]): 
     const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
     const dateStr = new Date().toISOString().split('T')[0];
     const fileName = `CardioVitals_BP_Export_${dateStr}.csv`;
-    const docDir = (FileSystem as any).documentDirectory || (FileSystem as any).cacheDirectory || '';
-    const filePath = `${docDir}${fileName}`;
-
-    await FileSystem.writeAsStringAsync(filePath, csvContent, {
-      encoding: FileSystem.EncodingType.UTF8,
-    });
+    const file = new File(Paths.cache, fileName);
+    file.create({ overwrite: true });
+    await file.write(csvContent);
 
     if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(filePath, {
+      await Sharing.shareAsync(file.uri, {
         mimeType: 'text/csv',
         dialogTitle: 'Share Blood Pressure CSV Export',
       });
     } else {
-      Alert.alert('CSV Exported', `File saved to ${filePath}`);
+      Alert.alert('CSV Exported', `File saved to ${file.uri}`);
     }
   } catch (err: any) {
     console.error('Failed to export CSV:', err);
