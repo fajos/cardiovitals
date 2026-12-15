@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { UniversalStorage } from '../utils/storage';
 import { syncAlarmsWithOS } from '../utils/alarmScheduler';
 import { useAuth } from './AuthContext';
+import { useSubscription } from './SubscriptionContext';
 import {
   CloudHealthPayload,
   fetchCloudHealthData,
@@ -101,6 +102,8 @@ const STORAGE_KEY = '@cardiovitals_pro_user_data_v2';
 
 export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isGuest } = useAuth();
+  const { isPro } = useSubscription();
+  const canSyncToCloud = Boolean(user && !isGuest && isPro);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'offline' | 'syncing' | 'synced' | 'error'>('offline');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -277,10 +280,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }, 100);
   }, []);
 
-  // Cloud Firestore initial merge + live subscription when signed in (never for guests)
+  // Cloud Firestore initial merge + live subscription ONLY when signed in AND Pro (never for guests or free accounts)
   useEffect(() => {
     if (!dataLoaded) return;
-    if (!user || isGuest) {
+    if (!canSyncToCloud || !user) {
       setSyncStatus('offline');
       return;
     }
@@ -338,13 +341,13 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cancelled = true;
       if (unsub) unsub();
     };
-    // Intentionally run when user login state or initial local load finishes
+    // Intentionally run when user login state, Pro entitlement, or initial local load changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, isGuest, dataLoaded]);
+  }, [user?.uid, isGuest, isPro, dataLoaded]);
 
-  // Debounced push to Firestore on any local data change while signed in (strictly disabled in Guest mode)
+  // Debounced push to Firestore on any local data change ONLY while signed in AND Pro
   useEffect(() => {
-    if (!dataLoaded || !user || isGuest || isApplyingRemoteRef.current) return;
+    if (!dataLoaded || !canSyncToCloud || !user || isApplyingRemoteRef.current) return;
 
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
     setSyncStatus('syncing');
@@ -382,7 +385,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   ]);
 
   const syncNow = async (): Promise<void> => {
-    if (!user || isGuest) return;
+    if (!canSyncToCloud || !user) return;
     setSyncStatus('syncing');
     try {
       const remote = await fetchCloudHealthData(user.uid);

@@ -315,56 +315,79 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <View style={styles.groupCard}>
         {user ? (
           <>
-            <View style={styles.rowItem}>
-              <View style={[styles.rowIcon, { backgroundColor: '#e0f2fe' }]}>
-                <Ionicons name="cloud-done-outline" size={18} color="#0284c7" />
-              </View>
-              <View style={styles.rowTextCol}>
-                <Text style={styles.rowTitle}>Firebase Cloud Sync</Text>
-                <Text style={styles.rowSub}>
-                  {syncStatus === 'syncing'
-                    ? 'Syncing now...'
-                    : syncStatus === 'synced'
-                    ? `Last synced ${lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'just now'}`
-                    : 'Sync error — tap Sync Now'}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.statusBadge,
-                  syncStatus === 'synced'
-                    ? styles.badgeGreen
-                    : syncStatus === 'error'
-                    ? styles.badgeRed
-                    : styles.badgeBlue,
-                ]}
+            {isPro ? (
+              <>
+                <View style={styles.rowItem}>
+                  <View style={[styles.rowIcon, { backgroundColor: '#e0f2fe' }]}>
+                    <Ionicons name="cloud-done-outline" size={18} color="#0284c7" />
+                  </View>
+                  <View style={styles.rowTextCol}>
+                    <Text style={styles.rowTitle}>Firebase Cloud Sync</Text>
+                    <Text style={styles.rowSub}>
+                      {syncStatus === 'syncing'
+                        ? 'Syncing now...'
+                        : syncStatus === 'synced'
+                        ? `Last synced ${lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'just now'}`
+                        : 'Sync error — tap Sync Now'}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      syncStatus === 'synced'
+                        ? styles.badgeGreen
+                        : syncStatus === 'error'
+                        ? styles.badgeRed
+                        : styles.badgeBlue,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusBadgeText,
+                        syncStatus === 'synced'
+                          ? styles.badgeTextGreen
+                          : syncStatus === 'error'
+                          ? styles.badgeTextRed
+                          : styles.badgeTextBlue,
+                      ]}
+                    >
+                      {syncStatus === 'synced' ? 'SYNCED' : syncStatus === 'syncing' ? 'SYNCING' : 'RETRY'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.rowSeparator} />
+
+                <TouchableOpacity style={styles.rowItem} onPress={syncNow} activeOpacity={0.7}>
+                  <View style={[styles.rowIcon, { backgroundColor: '#f1f5f9' }]}>
+                    <Ionicons name="sync-outline" size={18} color="#334155" />
+                  </View>
+                  <View style={styles.rowTextCol}>
+                    <Text style={styles.rowTitle}>Sync Now</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                style={styles.rowItem}
+                onPress={() => openPaywall('Encrypted Cloud Sync')}
+                activeOpacity={0.7}
               >
-                <Text
-                  style={[
-                    styles.statusBadgeText,
-                    syncStatus === 'synced'
-                      ? styles.badgeTextGreen
-                      : syncStatus === 'error'
-                      ? styles.badgeTextRed
-                      : styles.badgeTextBlue,
-                  ]}
-                >
-                  {syncStatus === 'synced' ? 'SYNCED' : syncStatus === 'syncing' ? 'SYNCING' : 'RETRY'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.rowSeparator} />
-
-            <TouchableOpacity style={styles.rowItem} onPress={syncNow} activeOpacity={0.7}>
-              <View style={[styles.rowIcon, { backgroundColor: '#f1f5f9' }]}>
-                <Ionicons name="sync-outline" size={18} color="#334155" />
-              </View>
-              <View style={styles.rowTextCol}>
-                <Text style={styles.rowTitle}>Sync Now</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
-            </TouchableOpacity>
+                <View style={[styles.rowIcon, { backgroundColor: '#fef3c7' }]}>
+                  <Ionicons name="cloud-offline-outline" size={18} color="#d97706" />
+                </View>
+                <View style={styles.rowTextCol}>
+                  <Text style={styles.rowTitle}>Cloud Sync Locked (Pro)</Text>
+                  <Text style={styles.rowSub}>
+                    Free accounts store data locally only · Upgrade to sync
+                  </Text>
+                </View>
+                <View style={[styles.statusBadge, styles.badgeRed]}>
+                  <Text style={[styles.statusBadgeText, styles.badgeTextRed]}>PRO</Text>
+                </View>
+              </TouchableOpacity>
+            )}
 
             <View style={styles.rowSeparator} />
 
@@ -410,10 +433,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <Ionicons name="cloud-offline-outline" size={18} color="#0284c7" />
             </View>
             <View style={styles.rowTextCol}>
-              <Text style={styles.rowTitle}>Sign In / Enable Cloud Sync</Text>
+              <Text style={styles.rowTitle}>
+                {isPro ? 'Sign In to Activate Cloud Sync' : 'Sign In / Create Account'}
+              </Text>
               <Text style={styles.rowSub}>
-                {isConfigured
-                  ? 'Guest mode is local-only with zero cloud database entries'
+                {isPro
+                  ? 'Pro active in Guest Mode · Data stays local until you sign in'
+                  : isConfigured
+                  ? 'Guest mode is local-only · Cloud sync requires Sign In + Pro'
                   : 'Add Firebase keys to .env to activate cloud backup'}
               </Text>
             </View>
