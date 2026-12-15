@@ -46,6 +46,7 @@ export interface UserAccountDoc {
   targetSystolic: number;
   targetDiastolic: number;
   units: UserProfile['units'];
+  profileUpdatedAt?: number;
   createdAt?: string;
   updatedAt: string;
 }
@@ -84,6 +85,7 @@ export async function saveUserAccountProfile(
     targetSystolic: profile.targetSystolic,
     targetDiastolic: profile.targetDiastolic,
     units: profile.units,
+    profileUpdatedAt: profile.profileUpdatedAt || Date.now(),
     updatedAt: nowIso,
     ...(isNewUser ? { createdAt: nowIso } : {}),
   };
@@ -226,12 +228,24 @@ export function mergeHealthPayloads(
   local: CloudHealthPayload,
   remote: Partial<CloudHealthPayload>
 ): CloudHealthPayload {
+  const localProfileTs = local.userProfile?.profileUpdatedAt || 0;
+  const remoteProfileTs = remote.userProfile?.profileUpdatedAt || 0;
+  const localWinsProfile = localProfileTs > remoteProfileTs;
+
   const mergedProfile: UserProfile = remote.userProfile
-    ? {
-        ...local.userProfile,
-        ...remote.userProfile,
-        name: resolvePreferredName(local.userProfile?.name, remote.userProfile?.name),
-      }
+    ? localWinsProfile
+      ? {
+          ...remote.userProfile,
+          ...local.userProfile,
+          name: resolvePreferredName(local.userProfile?.name, remote.userProfile?.name),
+          profileUpdatedAt: localProfileTs,
+        }
+      : {
+          ...local.userProfile,
+          ...remote.userProfile,
+          name: resolvePreferredName(remote.userProfile?.name, local.userProfile?.name),
+          profileUpdatedAt: Math.max(localProfileTs, remoteProfileTs),
+        }
     : local.userProfile;
 
   return {

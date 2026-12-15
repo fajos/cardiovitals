@@ -249,7 +249,23 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (cancelled) return;
 
         if (remoteProfile) {
+          const remoteTs =
+            remoteProfile.profileUpdatedAt ||
+            (remoteProfile.updatedAt ? Date.parse(remoteProfile.updatedAt) : 0) ||
+            0;
+
           setUserProfile((prev) => {
+            const localTs = prev.profileUpdatedAt || 0;
+            // If local edits are newer than Firestore's `users/{uid}` doc, keep local edits and push them up!
+            if (localTs > remoteTs) {
+              const kept: UserProfile = {
+                ...prev,
+                name: resolvePreferredName(prev.name, resolvedAuthName, remoteProfile.name),
+              };
+              saveUserAccountProfile(user.uid, user.email || '', kept, false).catch(() => {});
+              return kept;
+            }
+
             const bestName = resolvePreferredName(
               remoteProfile.name,
               resolvedAuthName,
@@ -267,6 +283,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               targetSystolic: remoteProfile.targetSystolic ?? prev.targetSystolic,
               targetDiastolic: remoteProfile.targetDiastolic ?? prev.targetDiastolic,
               units: remoteProfile.units ? { ...prev.units, ...remoteProfile.units } : prev.units,
+              profileUpdatedAt: Math.max(localTs, remoteTs),
             };
             // Repair stale placeholder name in Firestore if we resolved a real name
             if (isPlaceholderName(remoteProfile.name) && !isPlaceholderName(bestName)) {
@@ -353,16 +370,26 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (data.medications) setMedications(data.medications);
     if (data.articles) setArticles(data.articles);
     if (data.userProfile) {
-      setUserProfile((prev) => ({
-        ...prev,
-        ...data.userProfile!,
-        name: resolvePreferredName(
-          !isPlaceholderName(data.userProfile?.name) ? data.userProfile?.name : undefined,
-          prev.name,
-          displayName,
-          user?.displayName
-        ),
-      }));
+      const incomingProfile = data.userProfile;
+      setUserProfile((prev) => {
+        const localTs = prev.profileUpdatedAt || 0;
+        const incomingTs = incomingProfile.profileUpdatedAt || 0;
+        // Never allow an older remote profile snapshot to revert newer local profile edits
+        if (localTs > incomingTs) {
+          return prev;
+        }
+        return {
+          ...prev,
+          ...incomingProfile,
+          name: resolvePreferredName(
+            !isPlaceholderName(incomingProfile.name) ? incomingProfile.name : undefined,
+            prev.name,
+            displayName,
+            user?.displayName
+          ),
+          profileUpdatedAt: Math.max(localTs, incomingTs),
+        };
+      });
     }
     if (data.caregiverShareCode !== undefined) setCaregiverShareCode(data.caregiverShareCode);
     if (data.updatedAt) lastAppliedUpdatedAtRef.current = data.updatedAt;
@@ -787,16 +814,23 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateProfile = (profile: Partial<UserProfile>) => {
-    setUserProfile((prev) => {
-      const updated = { ...prev, ...profile };
-      if (user && !isGuest) {
-        saveUserAccountProfile(user.uid, user.email || '', updated, false).catch(() => {});
-        if (profile.name && !isPlaceholderName(profile.name)) {
-          firebaseUpdateProfile(user, { displayName: profile.name.trim() }).catch(() => {});
-        }
+    const now = Date.now();
+    const updated: UserProfile = {
+      ...userProfile,
+      ...profile,
+      units: profile.units ? { ...userProfile.units, ...profile.units } : userProfile.units,
+      profileUpdatedAt: now,
+    };
+    setUserProfile(updated);
+
+    if (user && !isGuest) {
+      saveUserAccountProfile(user.uid, user.email || '', updated, false).catch((err) => {
+        console.warn('Profile cloud save warning:', err);
+      });
+      if (profile.name && !isPlaceholderName(profile.name)) {
+        firebaseUpdateProfile(user, { displayName: profile.name.trim() }).catch(() => {});
       }
-      return updated;
-    });
+    }
   };
 
   const resetToDefaultData = async () => {

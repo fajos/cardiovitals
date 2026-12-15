@@ -163,6 +163,7 @@ export interface UserProfile {
     height: 'cm' | 'ft_in';
     water: 'ml' | 'oz';
   };
+  profileUpdatedAt?: number;
 }
 
 export interface MedicationItem {
