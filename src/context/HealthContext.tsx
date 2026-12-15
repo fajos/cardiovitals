@@ -935,6 +935,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       stepRecords,
       challenges,
       reminders,
+      medications,
       articles,
       userProfile,
       exportedAt: new Date().toISOString(),
@@ -945,17 +946,34 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const importBackupJson = async (jsonString: string): Promise<boolean> => {
     try {
       const parsed = JSON.parse(jsonString);
-      if (parsed.bpRecords) setBpRecords(parsed.bpRecords);
-      if (parsed.hrRecords) setHrRecords(parsed.hrRecords);
-      if (parsed.bsRecords) setBsRecords(parsed.bsRecords);
-      if (parsed.weightRecords) setWeightRecords(parsed.weightRecords);
-      if (parsed.cholesterolRecords) setCholesterolRecords(parsed.cholesterolRecords);
-      if (parsed.waterRecords) setWaterRecords(parsed.waterRecords);
-      if (parsed.stepRecords) setStepRecords(parsed.stepRecords);
-      if (parsed.challenges) setChallenges(parsed.challenges);
-      if (parsed.reminders) setReminders(parsed.reminders);
-      if (parsed.articles) setArticles(parsed.articles);
-      if (parsed.userProfile) setUserProfile(parsed.userProfile);
+      if (!parsed || typeof parsed !== 'object') return false;
+      const hasKnownFields =
+        Array.isArray(parsed.bpRecords) ||
+        Array.isArray(parsed.hrRecords) ||
+        Array.isArray(parsed.bsRecords) ||
+        Array.isArray(parsed.weightRecords) ||
+        Array.isArray(parsed.cholesterolRecords) ||
+        Boolean(parsed.userProfile);
+      if (!hasKnownFields) return false;
+
+      if (Array.isArray(parsed.bpRecords)) setBpRecords(parsed.bpRecords);
+      if (Array.isArray(parsed.hrRecords)) setHrRecords(parsed.hrRecords);
+      if (Array.isArray(parsed.bsRecords)) setBsRecords(parsed.bsRecords);
+      if (Array.isArray(parsed.weightRecords)) setWeightRecords(parsed.weightRecords);
+      if (Array.isArray(parsed.cholesterolRecords)) setCholesterolRecords(parsed.cholesterolRecords);
+      if (Array.isArray(parsed.waterRecords)) setWaterRecords(parsed.waterRecords);
+      if (Array.isArray(parsed.stepRecords)) setStepRecords(parsed.stepRecords);
+      if (Array.isArray(parsed.challenges)) setChallenges(parsed.challenges);
+      if (Array.isArray(parsed.reminders)) setReminders(parsed.reminders);
+      if (Array.isArray(parsed.medications)) setMedications(parsed.medications);
+      if (Array.isArray(parsed.articles)) setArticles(parsed.articles);
+      if (parsed.userProfile) {
+        setUserProfile({
+          ...DEFAULT_USER_PROFILE,
+          ...parsed.userProfile,
+          profileUpdatedAt: Date.now(),
+        });
+      }
       return true;
     } catch (e) {
       console.error('Invalid backup JSON:', e);

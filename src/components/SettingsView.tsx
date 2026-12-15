@@ -40,6 +40,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     resetToDefaultData,
     loadDemoSeedData,
     exportBackupJson,
+    importBackupJson,
     syncStatus,
     lastSyncedAt,
     syncNow,
@@ -128,6 +129,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       }
     } catch (e: any) {
       Alert.alert('Export Failed', e.message || 'Unable to export backup file.');
+    }
+  };
+
+  const handleImportBackup = async () => {
+    try {
+      const picked = await File.pickFileAsync({
+        mimeTypes: ['application/json', 'text/plain', '*/*'],
+      });
+      if (picked.canceled || !picked.result) return;
+
+      const content = await picked.result.text();
+      Alert.alert(
+        'Restore Backup',
+        'Importing this backup will replace your current local health records and profile with the backup file. Continue?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Restore',
+            onPress: async () => {
+              const ok = await importBackupJson(content);
+              if (ok) {
+                Alert.alert('Backup Restored', 'Your health logs, medications, and profile have been restored.');
+              } else {
+                Alert.alert('Invalid Backup File', 'The selected file is not a valid CardioVitals Pro JSON backup.');
+              }
+            },
+          },
+        ]
+      );
+    } catch (e: any) {
+      Alert.alert('Import Failed', e?.message || 'Unable to read the selected backup file.');
     }
   };
 
@@ -530,6 +562,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <View style={styles.rowTextCol}>
             <Text style={[styles.rowTitle, { color: colors.text }]}>Export JSON Backup</Text>
             <Text style={[styles.rowSub, { color: colors.textMuted }]}>Save a copy of all vitals and journal logs</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+        </TouchableOpacity>
+
+        <View style={[styles.rowSeparator, { backgroundColor: colors.borderSubtle }]} />
+
+        <TouchableOpacity style={styles.rowItem} onPress={handleImportBackup} activeOpacity={0.7}>
+          <View style={[styles.rowIcon, { backgroundColor: isDark ? '#052e16' : '#ecfdf5' }]}>
+            <Ionicons name="cloud-upload-outline" size={18} color="#10b981" />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Import JSON Backup</Text>
+            <Text style={[styles.rowSub, { color: colors.textMuted }]}>Restore vitals, meds & profile from a backup file</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
         </TouchableOpacity>
