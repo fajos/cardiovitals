@@ -126,7 +126,7 @@ export const HistoryList: React.FC = () => {
           </Text>
           <Text style={[styles.emptySub, { color: colors.textMuted }]}>
             {bpRecords.length === 0
-              ? 'Tap the "+ Log" button at the top of the screen to add your first systolic & diastolic reading.'
+              ? 'Tap "Log BP" on the Home screen to add your first systolic & diastolic reading.'
               : 'Try selecting "All" or choosing another stage filter to see your history.'}
           </Text>
         </View>

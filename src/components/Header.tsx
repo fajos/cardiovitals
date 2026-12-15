@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 
 interface HeaderProps {
-  onOpenAddModal: () => void;
   onOpenPPG: () => void;
   onOpenScanner: () => void;
   onOpenReport: () => void;
@@ -12,7 +11,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  onOpenAddModal,
   onOpenPPG,
   onOpenScanner,
   onOpenReport,
@@ -96,11 +94,6 @@ export const Header: React.FC<HeaderProps> = ({
           activeOpacity={0.7}
         >
           <Ionicons name="pulse" size={16} color={colors.accent} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.addButton} onPress={onOpenAddModal} activeOpacity={0.8}>
-          <Ionicons name="add" size={16} color="#ffffff" />
-          <Text style={styles.addButtonText}>Log</Text>
         </TouchableOpacity>
       </View>
     </View>
