@@ -88,6 +88,7 @@ interface HealthContextType {
   updateProfile: (profile: Partial<UserProfile>) => void;
 
   resetToDefaultData: () => void;
+  loadDemoSeedData: () => void;
   exportBackupJson: () => Promise<string>;
   importBackupJson: (jsonString: string) => Promise<boolean>;
 
@@ -654,6 +655,74 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     await UniversalStorage.removeItem(OLD_STORAGE_KEY);
   };
 
+  const loadDemoSeedData = () => {
+    const seed = generateSeedData();
+    const today = new Date();
+    const fmtDate = (daysAgo: number) => {
+      const d = new Date(today);
+      d.setDate(d.getDate() - daysAgo);
+      return d.toISOString().split('T')[0];
+    };
+
+    // Populate realistic 7-day check-ins on the first 4 core habits
+    const demoChallenges = PREDEFINED_CHALLENGES.map((c, idx) => {
+      if (idx < 4) {
+        const dates = idx === 0
+          ? [0, 1, 2, 3, 4, 5, 6].map(fmtDate)
+          : idx === 1
+          ? [0, 1, 2, 4, 5].map(fmtDate)
+          : idx === 2
+          ? [0, 1, 3, 4, 5].map(fmtDate)
+          : [1, 2, 3, 4].map(fmtDate);
+        return { ...c, active: true, completedDates: dates, currentStreak: idx === 0 ? 7 : 3 };
+      }
+      return { ...c, active: false, completedDates: [], currentStreak: 0 };
+    });
+
+    const demoMedications: MedicationItem[] = [
+      {
+        id: 'med_demo_1',
+        name: 'Amlodipine',
+        dosage: '5 mg',
+        scheduleTime: '08:00',
+        frequency: 'daily',
+        takenDates: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14].map(fmtDate),
+        active: true,
+        notes: 'Take in the morning with water',
+      },
+      {
+        id: 'med_demo_2',
+        name: 'Lisinopril',
+        dosage: '10 mg',
+        scheduleTime: '20:00',
+        frequency: 'daily',
+        takenDates: [0, 1, 2, 4, 5, 6, 8, 10, 12].map(fmtDate),
+        active: true,
+        notes: 'Evening dose',
+      },
+    ];
+
+    setBpRecords(seed.bpRecords);
+    setHrRecords(seed.hrRecords);
+    setBsRecords(seed.bsRecords);
+    setWeightRecords(seed.weightRecords);
+    setCholesterolRecords(seed.cholesterolRecords);
+    setWaterRecords(seed.waterRecords);
+    setStepRecords(seed.stepRecords);
+    setChallenges(demoChallenges);
+    setReminders(PREDEFINED_REMINDERS);
+    setMedications(demoMedications);
+    setArticles(INSIGHT_ARTICLES);
+    setUserProfile({
+      ...DEFAULT_USER_PROFILE,
+      name: 'David Adeyemi',
+      age: 42,
+      heightCm: 178,
+      targetWeightKg: 74,
+      targetWaterMl: 2200,
+    });
+  };
+
   const exportBackupJson = async (): Promise<string> => {
     const data = {
       bpRecords,
@@ -734,6 +803,7 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleBookmarkArticle,
         updateProfile,
         resetToDefaultData,
+        loadDemoSeedData,
         exportBackupJson,
         importBackupJson,
         syncStatus,

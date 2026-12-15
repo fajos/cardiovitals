@@ -37,6 +37,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     medications,
     caregiverShareCode,
     resetToDefaultData,
+    loadDemoSeedData,
     exportBackupJson,
     syncStatus,
     lastSyncedAt,
@@ -496,6 +497,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </View>
           <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
         </TouchableOpacity>
+
+        {__DEV__ && (
+          <>
+            <View style={styles.rowSeparator} />
+            <TouchableOpacity
+              style={styles.rowItem}
+              onPress={() => {
+                loadDemoSeedData();
+                Alert.alert(
+                  'Demo Data Loaded',
+                  '30 days of realistic BP, pulse, sugar, lipids, habits, and medications have been loaded for screenshots.'
+                );
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.rowIcon, { backgroundColor: '#fef3c7' }]}>
+                <Ionicons name="camera-outline" size={18} color="#d97706" />
+              </View>
+              <View style={styles.rowTextCol}>
+                <Text style={styles.rowTitle}>DEV: Load Screenshot Demo Data</Text>
+                <Text style={styles.rowSub}>Populate 30 days of realistic vitals for store screenshots</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+            </TouchableOpacity>
+          </>
+        )}
       </View>
 
       {/* SECTION: App & Clinical Legal */}
