@@ -42,6 +42,7 @@ const FALLBACK_PACKAGES: SubscriptionPackage[] = [
 interface SubscriptionContextType {
   isPro: boolean;
   isConfigured: boolean;
+  billingEnvironment: 'test' | 'production' | 'unconfigured';
   loading: boolean;
   packages: SubscriptionPackage[];
   paywallVisible: boolean;
@@ -77,16 +78,39 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [paywallFeature, setPaywallFeature] = useState<string | null>(null);
   const [rcReady, setRcReady] = useState(false);
 
-  const apiKey =
+  const appEnv = process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'development' : 'production');
+  const isProductionEnv = !__DEV__ && appEnv === 'production';
+
+  const testKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY || '';
+  const prodPlatformKey =
     Platform.OS === 'ios'
       ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || ''
       : Platform.OS === 'android'
       ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || ''
       : '';
 
-  const isConfigured = Boolean(
-    apiKey && !apiKey.includes('your_revenuecat') && Platform.OS !== 'web'
-  );
+  const isValidKey = (k: string) => Boolean(k && !k.includes('your_revenuecat'));
+
+  // Automatically select Test Store key in development/preview, and Production store key in production builds
+  const apiKey =
+    Platform.OS === 'web'
+      ? ''
+      : isProductionEnv
+      ? isValidKey(prodPlatformKey)
+        ? prodPlatformKey
+        : ''
+      : isValidKey(testKey)
+      ? testKey
+      : isValidKey(prodPlatformKey)
+      ? prodPlatformKey
+      : '';
+
+  const isConfigured = Boolean(apiKey && Platform.OS !== 'web');
+  const billingEnvironment: 'test' | 'production' | 'unconfigured' = !isConfigured
+    ? 'unconfigured'
+    : apiKey.startsWith('test_')
+    ? 'test'
+    : 'production';
 
   const mapRcOfferings = (offerings: any): SubscriptionPackage[] => {
     const avail: any[] = offerings?.current?.availablePackages || [];
@@ -268,6 +292,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       value={{
         isPro,
         isConfigured,
+        billingEnvironment,
         loading,
         packages,
         paywallVisible,
