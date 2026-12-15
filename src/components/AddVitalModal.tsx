@@ -198,7 +198,7 @@ export const AddVitalModal: React.FC<AddVitalModalProps> = ({
                 >
                   <View style={styles.stageBannerLeft}>
                     <View style={[styles.stageDot, { backgroundColor: bpClassification.color }]} />
-                    <View>
+                    <View style={styles.stageBannerTextCol}>
                       <Text style={[styles.stageBannerTitle, { color: bpClassification.textColor }]}>
                         {bpClassification.label}
                       </Text>
@@ -677,31 +677,40 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
   },
   stageBannerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     flex: 1,
+    minWidth: 0,
+  },
+  stageBannerTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   stageDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
+    flexShrink: 0,
   },
   stageBannerTitle: {
     fontSize: 13,
     fontWeight: '800',
   },
   stageBannerDesc: {
-    fontSize: 10,
+    fontSize: 10.5,
     opacity: 0.85,
-    marginTop: 1,
+    marginTop: 2,
+    lineHeight: 14,
   },
   stageReadingPreview: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '900',
     color: '#0f172a',
+    flexShrink: 0,
   },
   stepperRow: {
     flexDirection: 'row',

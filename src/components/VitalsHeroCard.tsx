@@ -54,9 +54,9 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
             <View style={styles.heroIconBox}>
               <Ionicons name="pulse" size={18} color="#ffffff" />
             </View>
-            <View>
-              <Text style={styles.heroLabel}>LATEST BLOOD PRESSURE</Text>
-              <Text style={styles.heroTime}>
+            <View style={styles.heroHeaderTextCol}>
+              <Text style={styles.heroLabel} numberOfLines={1}>LATEST BLOOD PRESSURE</Text>
+              <Text style={styles.heroTime} numberOfLines={1}>
                 {latestBP
                   ? new Date(latestBP.timestamp).toLocaleDateString([], {
                       month: 'short',
@@ -71,7 +71,9 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
 
           {latestBP && (
             <View style={styles.heroStageBadge}>
-              <Text style={styles.heroStageText}>{BP_STAGES[latestBP.stage].label}</Text>
+              <Text style={styles.heroStageText} numberOfLines={1} ellipsizeMode="tail">
+                {BP_STAGES[latestBP.stage].label}
+              </Text>
             </View>
           )}
         </View>
@@ -79,7 +81,7 @@ export const VitalsHeroCard: React.FC<VitalsHeroCardProps> = ({
         {/* Big Numbers */}
         <View style={styles.heroNumbersRow}>
           <View style={styles.heroMainValue}>
-            <Text style={styles.heroDigits}>
+            <Text style={styles.heroDigits} numberOfLines={1} adjustsFontSizeToFit>
               {latestBP ? `${latestBP.systolic}/${latestBP.diastolic}` : '--/--'}
             </Text>
             <Text style={styles.heroUnit}>mmHg</Text>
@@ -254,11 +256,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   heroHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  heroHeaderTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   heroIconBox: {
     width: 32,
@@ -267,12 +276,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   heroLabel: {
     fontSize: 10,
     fontWeight: '800',
     color: 'rgba(255, 255, 255, 0.85)',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   heroTime: {
     fontSize: 11,
@@ -281,15 +291,17 @@ const styles = StyleSheet.create({
   },
   heroStageBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
+    flexShrink: 0,
+    maxWidth: '46%',
   },
   heroStageText: {
     color: '#ffffff',
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
   },
   heroNumbersRow: {
@@ -297,17 +309,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     marginVertical: 14,
+    gap: 8,
   },
   heroMainValue: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 6,
+    gap: 5,
+    flex: 1,
+    minWidth: 0,
   },
   heroDigits: {
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: '900',
     color: '#ffffff',
     letterSpacing: -1,
+    flexShrink: 1,
   },
   heroUnit: {
     fontSize: 14,
