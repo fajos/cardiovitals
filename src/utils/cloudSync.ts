@@ -206,10 +206,34 @@ function mergeArticles(local: InsightArticle[], remote: InsightArticle[]): Insig
   }));
 }
 
+export function isPlaceholderName(name?: string | null): boolean {
+  const trimmed = (name || '').trim();
+  return !trimmed || trimmed === 'Guest User' || trimmed === 'Alex Morgan';
+}
+
+export function resolvePreferredName(
+  ...candidates: Array<string | null | undefined>
+): string {
+  for (const c of candidates) {
+    if (!isPlaceholderName(c)) {
+      return (c as string).trim();
+    }
+  }
+  return 'Guest User';
+}
+
 export function mergeHealthPayloads(
   local: CloudHealthPayload,
   remote: Partial<CloudHealthPayload>
 ): CloudHealthPayload {
+  const mergedProfile: UserProfile = remote.userProfile
+    ? {
+        ...local.userProfile,
+        ...remote.userProfile,
+        name: resolvePreferredName(local.userProfile?.name, remote.userProfile?.name),
+      }
+    : local.userProfile;
+
   return {
     bpRecords: mergeById(local.bpRecords, remote.bpRecords || []),
     hrRecords: mergeById(local.hrRecords, remote.hrRecords || []),
@@ -222,9 +246,7 @@ export function mergeHealthPayloads(
     reminders: mergeReminders(local.reminders, remote.reminders || []),
     medications: mergeById(local.medications || [], remote.medications || []),
     articles: mergeArticles(local.articles, remote.articles || []),
-    userProfile: remote.userProfile
-      ? { ...local.userProfile, ...remote.userProfile }
-      : local.userProfile,
+    userProfile: mergedProfile,
     caregiverShareCode: remote.caregiverShareCode ?? local.caregiverShareCode ?? null,
     updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now()),
   };

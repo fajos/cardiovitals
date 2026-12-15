@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { updateProfile as firebaseUpdateProfile } from 'firebase/auth';
 import { UniversalStorage } from '../utils/storage';
 import { syncAlarmsWithOS } from '../utils/alarmScheduler';
 import { useAuth } from './AuthContext';
@@ -7,8 +8,10 @@ import {
   CloudHealthPayload,
   fetchCloudHealthData,
   fetchUserAccountProfile,
+  isPlaceholderName,
   mergeHealthPayloads,
   pushCloudHealthData,
+  resolvePreferredName,
   saveUserAccountProfile,
   subscribeToCloudHealthData,
 } from '../utils/cloudSync';
@@ -246,33 +249,41 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (cancelled) return;
 
         if (remoteProfile) {
-          setUserProfile((prev) => ({
-            ...prev,
-            name: remoteProfile.name || resolvedAuthName || prev.name,
-            age: remoteProfile.age ?? prev.age,
-            gender: remoteProfile.gender ?? prev.gender,
-            heightCm: remoteProfile.heightCm ?? prev.heightCm,
-            targetWeightKg: remoteProfile.targetWeightKg ?? prev.targetWeightKg,
-            targetSteps: remoteProfile.targetSteps ?? prev.targetSteps,
-            targetWaterMl: remoteProfile.targetWaterMl ?? prev.targetWaterMl,
-            targetSystolic: remoteProfile.targetSystolic ?? prev.targetSystolic,
-            targetDiastolic: remoteProfile.targetDiastolic ?? prev.targetDiastolic,
-            units: remoteProfile.units ? { ...prev.units, ...remoteProfile.units } : prev.units,
-          }));
+          setUserProfile((prev) => {
+            const bestName = resolvePreferredName(
+              remoteProfile.name,
+              resolvedAuthName,
+              prev.name
+            );
+            const merged: UserProfile = {
+              ...prev,
+              name: bestName,
+              age: remoteProfile.age ?? prev.age,
+              gender: remoteProfile.gender ?? prev.gender,
+              heightCm: remoteProfile.heightCm ?? prev.heightCm,
+              targetWeightKg: remoteProfile.targetWeightKg ?? prev.targetWeightKg,
+              targetSteps: remoteProfile.targetSteps ?? prev.targetSteps,
+              targetWaterMl: remoteProfile.targetWaterMl ?? prev.targetWaterMl,
+              targetSystolic: remoteProfile.targetSystolic ?? prev.targetSystolic,
+              targetDiastolic: remoteProfile.targetDiastolic ?? prev.targetDiastolic,
+              units: remoteProfile.units ? { ...prev.units, ...remoteProfile.units } : prev.units,
+            };
+            // Repair stale placeholder name in Firestore if we resolved a real name
+            if (isPlaceholderName(remoteProfile.name) && !isPlaceholderName(bestName)) {
+              saveUserAccountProfile(user.uid, user.email || '', merged, false).catch(() => {});
+            }
+            return merged;
+          });
         } else {
           // Ensure signed-in user always has a profile document in `users/{uid}`
-          const nextProfile: UserProfile = {
-            ...userProfile,
-            name:
-              resolvedAuthName &&
-              (!userProfile.name ||
-                userProfile.name === DEFAULT_USER_PROFILE.name ||
-                userProfile.name === 'Alex Morgan')
-                ? resolvedAuthName
-                : userProfile.name,
-          };
-          setUserProfile(nextProfile);
-          await saveUserAccountProfile(user.uid, user.email || '', nextProfile, true);
+          setUserProfile((prev) => {
+            const nextProfile: UserProfile = {
+              ...prev,
+              name: resolvePreferredName(prev.name, resolvedAuthName),
+            };
+            saveUserAccountProfile(user.uid, user.email || '', nextProfile, true).catch(() => {});
+            return nextProfile;
+          });
         }
       } catch {
         // Fallback: still apply auth displayName locally if offline
@@ -341,13 +352,24 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (data.reminders) setReminders(data.reminders);
     if (data.medications) setMedications(data.medications);
     if (data.articles) setArticles(data.articles);
-    if (data.userProfile) setUserProfile(data.userProfile);
+    if (data.userProfile) {
+      setUserProfile((prev) => ({
+        ...prev,
+        ...data.userProfile!,
+        name: resolvePreferredName(
+          !isPlaceholderName(data.userProfile?.name) ? data.userProfile?.name : undefined,
+          prev.name,
+          displayName,
+          user?.displayName
+        ),
+      }));
+    }
     if (data.caregiverShareCode !== undefined) setCaregiverShareCode(data.caregiverShareCode);
     if (data.updatedAt) lastAppliedUpdatedAtRef.current = data.updatedAt;
     setTimeout(() => {
       isApplyingRemoteRef.current = false;
     }, 150);
-  }, []);
+  }, [displayName, user?.displayName]);
 
   // Wipe all local health data & reset in-memory state when a signed-in user signs out
   useEffect(() => {
@@ -414,10 +436,11 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (cancelled) return;
 
         const localPayload = buildCurrentPayload();
-        // If the user has a Firebase displayName and local profile is still default, adopt it
-        if (user.displayName && localPayload.userProfile.name === DEFAULT_USER_PROFILE.name) {
-          localPayload.userProfile = { ...localPayload.userProfile, name: user.displayName };
-        }
+        // Always prefer a real name over placeholder "Guest User"
+        localPayload.userProfile = {
+          ...localPayload.userProfile,
+          name: resolvePreferredName(localPayload.userProfile.name, displayName, user.displayName),
+        };
 
         const merged = remote ? mergeHealthPayloads(localPayload, remote) : localPayload;
         applyCloudPayload(merged);
@@ -768,6 +791,9 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const updated = { ...prev, ...profile };
       if (user && !isGuest) {
         saveUserAccountProfile(user.uid, user.email || '', updated, false).catch(() => {});
+        if (profile.name && !isPlaceholderName(profile.name)) {
+          firebaseUpdateProfile(user, { displayName: profile.name.trim() }).catch(() => {});
+        }
       }
       return updated;
     });
@@ -784,7 +810,14 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setChallenges(PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] })));
     setReminders(PREDEFINED_REMINDERS);
     setArticles(INSIGHT_ARTICLES);
-    setUserProfile(DEFAULT_USER_PROFILE);
+    setUserProfile((prev) =>
+      user && !isGuest
+        ? {
+            ...DEFAULT_USER_PROFILE,
+            name: resolvePreferredName(prev.name, displayName, user.displayName),
+          }
+        : DEFAULT_USER_PROFILE
+    );
     await UniversalStorage.removeItem(STORAGE_KEY);
     await UniversalStorage.removeItem(OLD_STORAGE_KEY);
   };
