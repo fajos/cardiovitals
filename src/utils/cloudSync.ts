@@ -27,7 +27,6 @@ export interface CloudHealthPayload {
   challenges: HealthChallenge[];
   reminders: ReminderItem[];
   medications: MedicationItem[];
-  bookmarkedArticleIds?: string[];
   userProfile: UserProfile;
   caregiverShareCode?: string | null;
   updatedAt: number; // epoch ms
@@ -195,13 +194,6 @@ function mergeReminders(local: ReminderItem[], remote: ReminderItem[]): Reminder
   return Array.from(map.values());
 }
 
-/**
- * Merges bookmarked article IDs (lightweight — full guide articles stay packaged in the app).
- */
-function mergeBookmarkedIds(local?: string[], remote?: string[]): string[] {
-  return Array.from(new Set([...(remote || []), ...(local || [])]));
-}
-
 export function isPlaceholderName(name?: string | null): boolean {
   const trimmed = (name || '').trim();
   return !trimmed || trimmed === 'Guest User' || trimmed === 'Alex Morgan';
@@ -253,7 +245,6 @@ export function mergeHealthPayloads(
     challenges: mergeChallenges(local.challenges, remote.challenges || []),
     reminders: mergeReminders(local.reminders, remote.reminders || []),
     medications: mergeById(local.medications || [], remote.medications || []),
-    bookmarkedArticleIds: mergeBookmarkedIds(local.bookmarkedArticleIds, remote.bookmarkedArticleIds),
     userProfile: mergedProfile,
     caregiverShareCode: remote.caregiverShareCode ?? local.caregiverShareCode ?? null,
     updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now()),

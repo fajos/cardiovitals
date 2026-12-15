@@ -7,7 +7,7 @@ import { InsightArticle } from '../types';
 
 export const InsightsView: React.FC = () => {
   const { colors, isDark } = useTheme();
-  const { articles, toggleBookmarkArticle } = useHealth();
+  const { articles } = useHealth();
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [readingArticle, setReadingArticle] = useState<InsightArticle | null>(null);
 
@@ -93,16 +93,6 @@ export const InsightsView: React.FC = () => {
                 <Ionicons name="checkmark-done-circle" size={14} color="#10b981" />
                 <Text style={[styles.reviewerText, { color: colors.textSecondary }]}>Dr. Reviewed</Text>
               </View>
-              <TouchableOpacity
-                onPress={() => toggleBookmarkArticle(art.id)}
-                style={styles.bookmarkBtn}
-              >
-                <Ionicons
-                  name={art.isBookmarked ? 'bookmark' : 'bookmark-outline'}
-                  size={16}
-                  color={art.isBookmarked ? colors.accent : colors.textFaint}
-                />
-              </TouchableOpacity>
             </View>
           </TouchableOpacity>
         ))}
