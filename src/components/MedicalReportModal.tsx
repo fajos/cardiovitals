@@ -24,6 +24,7 @@ export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose 
   const { colors, isDark } = useTheme();
   const {
     bpRecords,
+    hrRecords,
     bsRecords,
     cholesterolRecords,
     weightRecords,
@@ -97,7 +98,13 @@ export const MedicalReportModal: React.FC<MedicalReportModalProps> = ({ onClose 
 
   const handleExportCSV = async () => {
     try {
-      await exportRecordsToCSVNative(filteredBP);
+      await exportRecordsToCSVNative(filteredBP, {
+        hrRecords,
+        bsRecords,
+        weightRecords,
+        cholesterolRecords,
+        medications,
+      });
     } catch (e: any) {
       Alert.alert('CSV Error', e.message || 'Unable to export CSV.');
     }

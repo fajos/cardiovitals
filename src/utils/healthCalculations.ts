@@ -260,24 +260,124 @@ export function classifyCholesterol(
   };
 }
 
-export async function exportRecordsToCSVNative(records: BloodPressureRecord[]): Promise<void> {
-  try {
-    const headers = ['Date & Time', 'Systolic (mmHg)', 'Diastolic (mmHg)', 'Pulse (BPM)', 'Stage', 'Arm', 'Position', 'Tags', 'Notes'];
-    const rows = records.map((r) => [
-      new Date(r.timestamp).toLocaleString(),
-      r.systolic,
-      r.diastolic,
-      r.pulse,
-      BP_STAGES[r.stage].label,
-      r.arm === 'left' ? 'Left Arm' : 'Right Arm',
-      r.position.charAt(0).toUpperCase() + r.position.slice(1),
-      `"${r.tags.join(', ')}"`,
-      `"${(r.notes || '').replace(/"/g, '""')}"`,
-    ]);
+function csvCell(val: string | number | null | undefined): string {
+  const str = String(val ?? '').replace(/\r?\n/g, ' ');
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
 
-    const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+export interface ExtraCsvPanels {
+  hrRecords?: { timestamp: string; bpm: number; context: string; method: string; notes?: string }[];
+  bsRecords?: { timestamp: string; value: number; unit: string; timing: string; stage: string; notes?: string }[];
+  weightRecords?: { timestamp: string; weightKg: number; bmi: number; notes?: string }[];
+  cholesterolRecords?: { timestamp: string; tc: number; hdl: number; ldl: number; tg: number; unit: string; assessment: string }[];
+  medications?: { name: string; dosage: string; scheduleTime: string; frequency: string; takenDates: string[]; active: boolean }[];
+}
+
+export async function exportRecordsToCSVNative(
+  records: BloodPressureRecord[],
+  extra?: ExtraCsvPanels
+): Promise<void> {
+  try {
+    const lines: string[] = [];
+
+    // 1. Blood Pressure Records
+    const bpHeaders = [
+      'Date & Time',
+      'Systolic (mmHg)',
+      'Diastolic (mmHg)',
+      'Pulse (BPM)',
+      'Stage',
+      'Arm',
+      'Position',
+      'Tags',
+      'Notes',
+    ];
+    lines.push(bpHeaders.map(csvCell).join(','));
+
+    for (const r of records) {
+      const stageLabel = BP_STAGES[r.stage]?.label || r.stage;
+      const row = [
+        new Date(r.timestamp).toLocaleString(),
+        r.systolic,
+        r.diastolic,
+        r.pulse,
+        stageLabel,
+        r.arm === 'left' ? 'Left Arm' : 'Right Arm',
+        r.position ? r.position.charAt(0).toUpperCase() + r.position.slice(1) : 'Sitting',
+        (r.tags || []).join('; '),
+        r.notes || '',
+      ];
+      lines.push(row.map(csvCell).join(','));
+    }
+
+    // 2. Optional Additional Vitals Panels (when exported from Clinical Report)
+    if (extra?.hrRecords && extra.hrRecords.length > 0) {
+      lines.push('');
+      lines.push(['Heart Rate Logs', 'BPM', 'Context', 'Method', 'Notes'].map(csvCell).join(','));
+      for (const h of extra.hrRecords) {
+        lines.push(
+          [new Date(h.timestamp).toLocaleString(), h.bpm, h.context, h.method, h.notes || '']
+            .map(csvCell)
+            .join(',')
+        );
+      }
+    }
+
+    if (extra?.bsRecords && extra.bsRecords.length > 0) {
+      lines.push('');
+      lines.push(['Blood Glucose Logs', 'Value', 'Unit', 'Timing', 'Stage', 'Notes'].map(csvCell).join(','));
+      for (const b of extra.bsRecords) {
+        lines.push(
+          [new Date(b.timestamp).toLocaleString(), b.value, b.unit, b.timing.replace(/_/g, ' '), b.stage, b.notes || '']
+            .map(csvCell)
+            .join(',')
+        );
+      }
+    }
+
+    if (extra?.weightRecords && extra.weightRecords.length > 0) {
+      lines.push('');
+      lines.push(['Weight & BMI Logs', 'Weight (kg)', 'BMI', 'Notes'].map(csvCell).join(','));
+      for (const w of extra.weightRecords) {
+        lines.push(
+          [new Date(w.timestamp).toLocaleString(), w.weightKg, w.bmi, w.notes || '']
+            .map(csvCell)
+            .join(',')
+        );
+      }
+    }
+
+    if (extra?.cholesterolRecords && extra.cholesterolRecords.length > 0) {
+      lines.push('');
+      lines.push(['Lipid Panel Logs', 'Total (TC)', 'LDL', 'HDL', 'Triglycerides', 'Unit', 'Assessment'].map(csvCell).join(','));
+      for (const c of extra.cholesterolRecords) {
+        lines.push(
+          [new Date(c.timestamp).toLocaleString(), c.tc, c.ldl, c.hdl, c.tg, c.unit, c.assessment]
+            .map(csvCell)
+            .join(',')
+        );
+      }
+    }
+
+    if (extra?.medications && extra.medications.length > 0) {
+      lines.push('');
+      lines.push(['Medications', 'Dosage', 'Schedule', 'Frequency', 'Days Logged', 'Status'].map(csvCell).join(','));
+      for (const m of extra.medications) {
+        lines.push(
+          [m.name, m.dosage, m.scheduleTime, m.frequency.replace(/_/g, ' '), m.takenDates.length, m.active ? 'Active' : 'Inactive']
+            .map(csvCell)
+            .join(',')
+        );
+      }
+    }
+
+    // UTF-8 BOM + CRLF line endings ensure clean rendering in iOS Quick Look, Apple Numbers, and Excel
+    const csvContent = `\uFEFF${lines.join('\r\n')}\r\n`;
     const dateStr = new Date().toISOString().split('T')[0];
-    const fileName = `CardioVitals_BP_Export_${dateStr}.csv`;
+    const fileName = `CardioVitals_Export_${dateStr}.csv`;
     const file = new File(Paths.cache, fileName);
     file.create({ overwrite: true });
     await file.write(csvContent);
@@ -285,7 +385,8 @@ export async function exportRecordsToCSVNative(records: BloodPressureRecord[]): 
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, {
         mimeType: 'text/csv',
-        dialogTitle: 'Share Blood Pressure CSV Export',
+        UTI: 'public.comma-separated-values-text',
+        dialogTitle: 'Share CardioVitals CSV Export',
       });
     } else {
       Alert.alert('CSV Exported', `File saved to ${file.uri}`);
