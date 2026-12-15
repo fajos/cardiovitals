@@ -158,14 +158,16 @@ export const RemindersView: React.FC = () => {
           </Text>
         </View>
         {permStatus === 'granted' ? (
-          <TouchableOpacity
-            style={styles.testAlarmBtn}
-            onPress={handleTestAlarm}
-            disabled={testingAlarm}
-            activeOpacity={0.75}
-          >
-            <Text style={styles.testAlarmBtnText}>{testingAlarm ? 'Sending...' : 'Test (5s)'}</Text>
-          </TouchableOpacity>
+          __DEV__ ? (
+            <TouchableOpacity
+              style={styles.testAlarmBtn}
+              onPress={handleTestAlarm}
+              disabled={testingAlarm}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.testAlarmBtnText}>{testingAlarm ? 'Sending...' : 'Test (5s)'}</Text>
+            </TouchableOpacity>
+          ) : null
         ) : permStatus !== 'web' ? (
           <TouchableOpacity
             style={styles.enablePermBtn}
