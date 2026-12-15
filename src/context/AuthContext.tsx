@@ -19,6 +19,7 @@ const GUEST_MODE_KEY = '@cardiovitals_pro_guest_mode_v1';
 
 interface AuthContextType {
   user: User | null;
+  displayName: string | null;
   isGuest: boolean;
   authLoading: boolean;
   authError: string | null;
@@ -63,6 +64,7 @@ function mapFirebaseError(error: any): string {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [isGuest, setIsGuest] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -86,6 +88,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(firebaseUser);
           if (firebaseUser) {
             setIsGuest(false);
+            if (firebaseUser.displayName) {
+              setDisplayName(firebaseUser.displayName);
+            }
+          } else {
+            setDisplayName(null);
           }
           setAuthLoading(false);
         });
@@ -125,8 +132,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      if (displayName.trim()) {
-        await firebaseUpdateProfile(cred.user, { displayName: displayName.trim() });
+      const trimmedName = displayName.trim();
+      if (trimmedName) {
+        await firebaseUpdateProfile(cred.user, { displayName: trimmedName });
+        setDisplayName(trimmedName);
       }
       await UniversalStorage.removeItem(GUEST_MODE_KEY);
       setIsGuest(false);
@@ -148,6 +157,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     await UniversalStorage.removeItem(GUEST_MODE_KEY);
     setUser(null);
+    setDisplayName(null);
     setIsGuest(false);
   };
 
@@ -220,6 +230,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider
       value={{
         user,
+        displayName,
         isGuest,
         authLoading,
         authError,

@@ -102,7 +102,7 @@ const OLD_STORAGE_KEY = '@cardiovitals_pro_data_v1';
 const STORAGE_KEY = '@cardiovitals_pro_user_data_v2';
 
 export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isGuest } = useAuth();
+  const { user, displayName, isGuest } = useAuth();
   const { isPro } = useSubscription();
   const canSyncToCloud = Boolean(user && !isGuest && isPro);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -228,6 +228,20 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!dataLoaded) return;
     syncAlarmsWithOS(reminders);
   }, [dataLoaded, reminders]);
+
+  // Automatically adopt registered account displayName into userProfile (for both Free and Pro accounts)
+  useEffect(() => {
+    if (!dataLoaded || !user) return;
+    const resolvedName = (displayName || user.displayName || '').trim();
+    if (!resolvedName) return;
+
+    setUserProfile((prev) => {
+      if (!prev.name || prev.name === DEFAULT_USER_PROFILE.name || prev.name === 'Alex Morgan') {
+        return { ...prev, name: resolvedName };
+      }
+      return prev;
+    });
+  }, [dataLoaded, user, displayName]);
 
   const buildCurrentPayload = useCallback((): CloudHealthPayload => ({
     bpRecords,
