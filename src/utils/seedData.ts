@@ -186,7 +186,7 @@ export const PREDEFINED_REMINDERS: ReminderItem[] = [
     title: 'Morning Blood Pressure Check',
     time: '07:30',
     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-    enabled: true,
+    enabled: false,
     notes: 'Measure after waking up and emptying bladder, before breakfast or caffeine.',
   },
   {
@@ -195,7 +195,7 @@ export const PREDEFINED_REMINDERS: ReminderItem[] = [
     title: 'Evening Blood Pressure Check',
     time: '19:30',
     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-    enabled: true,
+    enabled: false,
     notes: 'Sit quietly for 5 minutes before taking the measurement.',
   },
   {
@@ -204,7 +204,7 @@ export const PREDEFINED_REMINDERS: ReminderItem[] = [
     title: 'Hydration Check - Drink a Glass',
     time: '11:00',
     daysOfWeek: [1, 2, 3, 4, 5],
-    enabled: true,
+    enabled: false,
     notes: 'Drink 250ml water to keep circulation smooth.',
   },
   {
@@ -213,7 +213,7 @@ export const PREDEFINED_REMINDERS: ReminderItem[] = [
     title: 'Daily Cardioprotective Supplement',
     time: '08:00',
     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-    enabled: true,
+    enabled: false,
     notes: 'CoQ10 + Magnesium Glycinate with breakfast.',
   },
 ];
