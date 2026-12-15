@@ -9,8 +9,12 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { SubscriptionProvider, useSubscription } from './src/context/SubscriptionContext';
 import { HealthProvider, useHealth } from './src/context/HealthContext';
 import { AuthScreen } from './src/components/AuthScreen';
+import { PaywallModal } from './src/components/PaywallModal';
+import { MedicationCorrelationModal } from './src/components/MedicationCorrelationModal';
+import { CaregiverSharingModal } from './src/components/CaregiverSharingModal';
 import { Header } from './src/components/Header';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { VitalsHeroCard } from './src/components/VitalsHeroCard';
@@ -29,6 +33,7 @@ import { BluetoothDeviceModal } from './src/components/BluetoothDeviceModal';
 
 function MainApp() {
   const { user, isGuest, authLoading } = useAuth();
+  const { requirePro } = useSubscription();
   const { bpRecords } = useHealth();
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
 
@@ -39,6 +44,8 @@ function MainApp() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [bleOpen, setBleOpen] = useState(false);
+  const [medsOpen, setMedsOpen] = useState(false);
+  const [caregiverOpen, setCaregiverOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   if (authLoading) {
@@ -68,8 +75,8 @@ function MainApp() {
         onOpenAddModal={() => handleOpenAddModal('bp')}
         onOpenPPG={() => setPpgOpen(true)}
         onOpenScanner={() => setScannerOpen(true)}
-        onOpenReport={() => setReportOpen(true)}
-        onOpenBluetooth={() => setBleOpen(true)}
+        onOpenReport={() => requirePro('Doctor PDF Clinical Reports', () => setReportOpen(true))}
+        onOpenBluetooth={() => requirePro('Bluetooth Cuff & HR Sync', () => setBleOpen(true))}
       />
 
       {/* Main Content Area */}
@@ -109,7 +116,15 @@ function MainApp() {
         {currentTab === 'reminders' && <RemindersView />}
 
         {currentTab === 'settings' && (
-          <SettingsView onOpenAuthModal={() => setAuthModalOpen(true)} />
+          <SettingsView
+            onOpenAuthModal={() => setAuthModalOpen(true)}
+            onOpenMedications={() =>
+              requirePro('Medication Adherence & BP Correlation', () => setMedsOpen(true))
+            }
+            onOpenCaregiver={() =>
+              requirePro('Caregiver & Family Live Sharing', () => setCaregiverOpen(true))
+            }
+          />
         )}
       </View>
 
@@ -140,6 +155,12 @@ function MainApp() {
         <BluetoothDeviceModal onClose={() => setBleOpen(false)} />
       )}
 
+      <MedicationCorrelationModal visible={medsOpen} onClose={() => setMedsOpen(false)} />
+
+      <CaregiverSharingModal visible={caregiverOpen} onClose={() => setCaregiverOpen(false)} />
+
+      <PaywallModal />
+
       {authModalOpen && (
         <Modal visible={true} animationType="slide">
           <AuthScreen isModal={true} onClose={() => setAuthModalOpen(false)} />
@@ -153,9 +174,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <HealthProvider>
-          <MainApp />
-        </HealthProvider>
+        <SubscriptionProvider>
+          <HealthProvider>
+            <MainApp />
+          </HealthProvider>
+        </SubscriptionProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

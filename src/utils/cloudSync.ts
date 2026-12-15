@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import {
   BloodPressureRecord,
@@ -12,6 +12,8 @@ import {
   ReminderItem,
   InsightArticle,
   UserProfile,
+  MedicationItem,
+  CaregiverShareSnapshot,
 } from '../types';
 
 export interface CloudHealthPayload {
@@ -24,8 +26,10 @@ export interface CloudHealthPayload {
   stepRecords: StepDayRecord[];
   challenges: HealthChallenge[];
   reminders: ReminderItem[];
+  medications: MedicationItem[];
   articles: InsightArticle[];
   userProfile: UserProfile;
+  caregiverShareCode?: string | null;
   updatedAt: number; // epoch ms
 }
 
@@ -74,10 +78,12 @@ export function mergeHealthPayloads(
       remote.challenges && remote.challenges.length > 0 ? remote.challenges : local.challenges,
     reminders:
       remote.reminders && remote.reminders.length > 0 ? remote.reminders : local.reminders,
+    medications: mergeById(local.medications || [], remote.medications || []),
     articles: remote.articles && remote.articles.length > 0 ? remote.articles : local.articles,
     userProfile: remote.userProfile
       ? { ...local.userProfile, ...remote.userProfile }
       : local.userProfile,
+    caregiverShareCode: remote.caregiverShareCode ?? local.caregiverShareCode ?? null,
     updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now()),
   };
 }
@@ -120,4 +126,33 @@ export function subscribeToCloudHealthData(
       onError(err);
     }
   );
+}
+
+// --- Caregiver / Family Live Sharing ---
+
+export async function publishCaregiverSnapshot(snapshot: CaregiverShareSnapshot): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    throw new Error('Firebase is not configured.');
+  }
+  const ref = doc(db, 'caregiver_shares', snapshot.code.toUpperCase());
+  const clean = JSON.parse(JSON.stringify(snapshot));
+  await setDoc(ref, clean, { merge: true });
+}
+
+export async function revokeCaregiverSnapshot(code: string): Promise<void> {
+  if (!isFirebaseConfigured || !db || !code) return;
+  const ref = doc(db, 'caregiver_shares', code.toUpperCase());
+  await deleteDoc(ref);
+}
+
+export async function fetchCaregiverSnapshot(code: string): Promise<CaregiverShareSnapshot | null> {
+  if (!isFirebaseConfigured || !db) {
+    throw new Error('Firebase is not configured.');
+  }
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return null;
+  const ref = doc(db, 'caregiver_shares', normalized);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  return snap.data() as CaregiverShareSnapshot;
 }

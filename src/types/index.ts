@@ -164,3 +164,46 @@ export interface UserProfile {
     water: 'ml' | 'oz';
   };
 }
+
+export interface MedicationItem {
+  id: string;
+  name: string;
+  dosage: string; // e.g. "5 mg"
+  scheduleTime: string; // e.g. "08:00"
+  frequency: 'daily' | 'twice_daily' | 'as_needed';
+  takenDates: string[]; // YYYY-MM-DD
+  active: boolean;
+  notes?: string;
+}
+
+export interface CaregiverShareSnapshot {
+  code: string;
+  ownerUid: string;
+  ownerName: string;
+  updatedAt: string;
+  latestBP?: {
+    systolic: number;
+    diastolic: number;
+    pulse: number;
+    stage: BPStage;
+    timestamp: string;
+  } | null;
+  avg7Day?: {
+    systolic: number;
+    diastolic: number;
+    pulse: number;
+    count: number;
+  } | null;
+  recentLogs: {
+    systolic: number;
+    diastolic: number;
+    pulse: number;
+    stage: BPStage;
+    timestamp: string;
+  }[];
+  activeMedications: {
+    name: string;
+    dosage: string;
+    takenToday: boolean;
+  }[];
+}

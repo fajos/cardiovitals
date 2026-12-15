@@ -21,6 +21,7 @@ import {
   ReminderItem,
   InsightArticle,
   UserProfile,
+  MedicationItem,
 } from '../types';
 import {
   DEFAULT_USER_PROFILE,
@@ -46,8 +47,10 @@ interface HealthContextType {
   stepRecords: StepDayRecord[];
   challenges: HealthChallenge[];
   reminders: ReminderItem[];
+  medications: MedicationItem[];
   articles: InsightArticle[];
   userProfile: UserProfile;
+  caregiverShareCode: string | null;
 
   addBPRecord: (data: Omit<BloodPressureRecord, 'id' | 'stage'>) => void;
   deleteBPRecord: (id: string) => void;
@@ -73,6 +76,11 @@ interface HealthContextType {
   toggleReminder: (id: string) => void;
   addReminder: (reminder: Omit<ReminderItem, 'id'>) => void;
   deleteReminder: (id: string) => void;
+
+  addMedication: (med: Omit<MedicationItem, 'id' | 'takenDates' | 'active'>) => void;
+  toggleMedicationTakenToday: (id: string, dateStr?: string) => void;
+  deleteMedication: (id: string) => void;
+  setCaregiverShareCode: (code: string | null) => void;
 
   toggleBookmarkArticle: (id: string) => void;
   updateProfile: (profile: Partial<UserProfile>) => void;
@@ -109,8 +117,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] }))
   );
   const [reminders, setReminders] = useState<ReminderItem[]>(PREDEFINED_REMINDERS);
+  const [medications, setMedications] = useState<MedicationItem[]>([]);
   const [articles, setArticles] = useState<InsightArticle[]>(INSIGHT_ARTICLES);
   const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
+  const [caregiverShareCode, setCaregiverShareCode] = useState<string | null>(null);
 
   // Load data from Storage (starts afresh with clean user records)
   useEffect(() => {
@@ -131,8 +141,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setStepRecords(parsed.stepRecords || []);
           setChallenges(parsed.challenges || PREDEFINED_CHALLENGES.map((c) => ({ ...c, currentStreak: 0, completedDates: [] })));
           setReminders(parsed.reminders || PREDEFINED_REMINDERS);
+          setMedications(parsed.medications || []);
           setArticles(parsed.articles || INSIGHT_ARTICLES);
           setUserProfile(parsed.userProfile || DEFAULT_USER_PROFILE);
+          setCaregiverShareCode(parsed.caregiverShareCode || null);
         } else {
           // Fresh empty health records
           setBpRecords([]);
@@ -178,8 +190,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           stepRecords,
           challenges,
           reminders,
+          medications,
           articles,
           userProfile,
+          caregiverShareCode,
         };
         await UniversalStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
@@ -198,8 +212,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     stepRecords,
     challenges,
     reminders,
+    medications,
     articles,
     userProfile,
+    caregiverShareCode,
   ]);
 
   // Sync enabled alarms with native iOS / Android local notification scheduler
@@ -218,8 +234,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     stepRecords,
     challenges,
     reminders,
+    medications,
     articles,
     userProfile,
+    caregiverShareCode,
     updatedAt: Date.now(),
   }), [
     bpRecords,
@@ -231,8 +249,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     stepRecords,
     challenges,
     reminders,
+    medications,
     articles,
     userProfile,
+    caregiverShareCode,
   ]);
 
   const applyCloudPayload = useCallback((data: Partial<CloudHealthPayload>) => {
@@ -246,8 +266,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (data.stepRecords) setStepRecords(data.stepRecords);
     if (data.challenges) setChallenges(data.challenges);
     if (data.reminders) setReminders(data.reminders);
+    if (data.medications) setMedications(data.medications);
     if (data.articles) setArticles(data.articles);
     if (data.userProfile) setUserProfile(data.userProfile);
+    if (data.caregiverShareCode !== undefined) setCaregiverShareCode(data.caregiverShareCode);
     if (data.updatedAt) lastAppliedUpdatedAtRef.current = data.updatedAt;
     setTimeout(() => {
       isApplyingRemoteRef.current = false;
@@ -553,6 +575,36 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setReminders((prev) => prev.filter((r) => r.id !== id));
   };
 
+  const addMedication = (med: Omit<MedicationItem, 'id' | 'takenDates' | 'active'>) => {
+    const newMed: MedicationItem = {
+      ...med,
+      id: `med_${Date.now()}`,
+      takenDates: [],
+      active: true,
+    };
+    setMedications((prev) => [newMed, ...prev]);
+  };
+
+  const toggleMedicationTakenToday = (id: string, dateStr?: string) => {
+    const targetDate = dateStr || new Date().toISOString().split('T')[0];
+    setMedications((prev) =>
+      prev.map((m) => {
+        if (m.id !== id) return m;
+        const exists = m.takenDates.includes(targetDate);
+        return {
+          ...m,
+          takenDates: exists
+            ? m.takenDates.filter((d) => d !== targetDate)
+            : [...m.takenDates, targetDate],
+        };
+      })
+    );
+  };
+
+  const deleteMedication = (id: string) => {
+    setMedications((prev) => prev.filter((m) => m.id !== id));
+  };
+
   const toggleBookmarkArticle = (id: string) => {
     setArticles((prev) =>
       prev.map((a) => (a.id === id ? { ...a, isBookmarked: !a.isBookmarked } : a))
@@ -630,8 +682,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         stepRecords,
         challenges,
         reminders,
+        medications,
         articles,
         userProfile,
+        caregiverShareCode,
         addBPRecord,
         deleteBPRecord,
         addHRRecord,
@@ -649,6 +703,10 @@ export const HealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleReminder,
         addReminder,
         deleteReminder,
+        addMedication,
+        toggleMedicationTakenToday,
+        deleteMedication,
+        setCaregiverShareCode,
         toggleBookmarkArticle,
         updateProfile,
         resetToDefaultData,

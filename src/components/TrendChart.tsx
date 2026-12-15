@@ -3,13 +3,15 @@ import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'r
 import Svg, { Rect, Line, Polyline, Circle, Text as SvgText, G } from 'react-native-svg';
 import { BloodPressureRecord } from '../types';
 import { BP_STAGES } from '../utils/healthCalculations';
+import { useSubscription } from '../context/SubscriptionContext';
 
 interface TrendChartProps {
   records: BloodPressureRecord[];
 }
 
 export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
-  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
+  const { isPro, requirePro } = useSubscription();
+  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'all'>('7d');
   const [selectedRecord, setSelectedRecord] = useState<BloodPressureRecord | null>(null);
 
   const { width: screenWidth } = useWindowDimensions();
@@ -79,18 +81,28 @@ export const TrendChart: React.FC<TrendChartProps> = ({ records }) => {
         </View>
 
         <View style={styles.timeRangePills}>
-          {(['7d', '30d', '90d', 'all'] as const).map((range) => (
-            <TouchableOpacity
-              key={range}
-              style={[styles.pill, timeRange === range && styles.pillActive]}
-              onPress={() => setTimeRange(range)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.pillText, timeRange === range && styles.pillTextActive]}>
-                {range.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {(['7d', '30d', '90d', 'all'] as const).map((range) => {
+            const locked = !isPro && range !== '7d';
+            return (
+              <TouchableOpacity
+                key={range}
+                style={[styles.pill, timeRange === range && styles.pillActive]}
+                onPress={() => {
+                  if (locked) {
+                    requirePro('30D / 90D / All-Time Trends', () => setTimeRange(range));
+                  } else {
+                    setTimeRange(range);
+                  }
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.pillText, timeRange === range && styles.pillTextActive]}>
+                  {range.toUpperCase()}
+                  {locked ? ' ★' : ''}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 

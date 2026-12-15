@@ -15,15 +15,24 @@ import * as FileSystem from 'expo-file-system';
 import * as Updates from 'expo-updates';
 import { useHealth } from '../context/HealthContext';
 import { useAuth } from '../context/AuthContext';
+import { useSubscription } from '../context/SubscriptionContext';
 import { ProfileEditModal } from './ProfileEditModal';
 
 interface SettingsViewProps {
   onOpenAuthModal?: () => void;
+  onOpenMedications?: () => void;
+  onOpenCaregiver?: () => void;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  onOpenAuthModal,
+  onOpenMedications,
+  onOpenCaregiver,
+}) => {
   const {
     userProfile,
+    medications,
+    caregiverShareCode,
     resetToDefaultData,
     exportBackupJson,
     syncStatus,
@@ -31,6 +40,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) =
     syncNow,
   } = useHealth();
   const { user, signOut, isConfigured } = useAuth();
+  const { isPro, openPaywall } = useSubscription();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalSection, setProfileModalSection] = useState<'personal' | 'targets'>('personal');
@@ -198,6 +208,77 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onOpenAuthModal }) =
             <Text style={styles.statLabel}>Water</Text>
           </View>
         </View>
+      </View>
+
+      {/* SECTION: CardioVitals Pro & Clinical Tools */}
+      <Text style={styles.sectionHeader}>PRO SUBSCRIPTION & CLINICAL TOOLS</Text>
+      <View style={styles.groupCard}>
+        <TouchableOpacity
+          style={styles.rowItem}
+          onPress={() => openPaywall()}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.rowIcon, { backgroundColor: '#ffe4e6' }]}>
+            <Ionicons name="sparkles" size={18} color="#e11d48" />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={styles.rowTitle}>
+              {isPro ? 'CardioVitals Pro Active' : 'Upgrade to CardioVitals Pro'}
+            </Text>
+            <Text style={styles.rowSub}>
+              {isPro
+                ? 'All Pro clinical features unlocked'
+                : 'PDF reports, BLE sync, medication & family tools'}
+            </Text>
+          </View>
+          <View style={[styles.statusBadge, isPro ? styles.badgeGreen : styles.badgeRed]}>
+            <Text style={[styles.statusBadgeText, isPro ? styles.badgeTextGreen : styles.badgeTextRed]}>
+              {isPro ? 'PRO' : 'UPGRADE'}
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        <View style={styles.rowSeparator} />
+
+        <TouchableOpacity
+          style={styles.rowItem}
+          onPress={onOpenMedications}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.rowIcon, { backgroundColor: '#fff1f2' }]}>
+            <Ionicons name="medkit-outline" size={18} color="#e11d48" />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={styles.rowTitle}>Medication & BP Correlation</Text>
+            <Text style={styles.rowSub}>
+              {medications.length > 0
+                ? `${medications.length} active prescription(s) tracked`
+                : 'Track pills & compare BP response'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+        </TouchableOpacity>
+
+        <View style={styles.rowSeparator} />
+
+        <TouchableOpacity
+          style={styles.rowItem}
+          onPress={onOpenCaregiver}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.rowIcon, { backgroundColor: '#dcfce7' }]}>
+            <Ionicons name="people-outline" size={18} color="#059669" />
+          </View>
+          <View style={styles.rowTextCol}>
+            <Text style={styles.rowTitle}>Caregiver & Family Sharing</Text>
+            <Text style={styles.rowSub}>
+              {caregiverShareCode
+                ? `Active share code: ${caregiverShareCode}`
+                : 'Share live BP summary with family'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+        </TouchableOpacity>
       </View>
 
       {/* SECTION: Account & Cloud Sync */}
